@@ -15,12 +15,11 @@ Super lightweight app that doesn't use Spotify API!
 
  Draggable, always-on-top menu that floats across Spaces without stealing window focus and remembers its screen position.
 
-- **Native Liquid Glass & Themes**: Built-in **Settings** window with live-preview themes:
-  - **Liquid Glass** — native macOS 26+ `NSGlassEffectView` refraction with subtle album tinting
-  - **Clear Glass** — pure optical transparent glass
-  - **Album Glow** — dynamic color tinting extracted from the current album cover
-  - **Obsidian** — minimal high-contrast dark glass
-  - **Christmas** — animated winter pastel theme with icy crystal snowflakes, twinkling fairy lights, swaying ornaments, and holly accents
+**Native Liquid Glass & Themes**: Built-in **Settings** window with live-preview themes:
+
+<img width="525" height="580" alt="image" src="https://github.com/user-attachments/assets/8d978abc-3d07-4329-a839-0ddb4d30be82" />
+
+
 - **Open & Close with Spotify**: You have the option to pair the launch/exit of the menu with the launch of Spotify app (recommended).
 
 ## Requirements
