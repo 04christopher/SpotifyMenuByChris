@@ -3,7 +3,10 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_BUNDLE="${1:-$ROOT_DIR/build/SpotifyNowPlaying.app}"
-BUILT_WATCHER="$ROOT_DIR/build/SpotifyWatcher"
+BUILT_WATCHER="$APP_BUNDLE/Contents/Helpers/SpotifyWatcher"
+if [[ ! -x "$BUILT_WATCHER" ]]; then
+    BUILT_WATCHER="$ROOT_DIR/build/SpotifyWatcher"
+fi
 SUPPORT_DIR="$HOME/Library/Application Support/SpotifyNowPlaying"
 INSTALLED_WATCHER="$SUPPORT_DIR/SpotifyWatcher"
 LABEL="com.chris.spotify-now-playing.watcher"

@@ -27,9 +27,9 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         let win = NSWindow(contentViewController: hosting)
         win.title = "Spotify Now Playing Settings"
         win.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-        win.setContentSize(NSSize(width: 500, height: 540))
-        win.contentMinSize = NSSize(width: 500, height: 380)
-        win.contentMaxSize = NSSize(width: 540, height: 900)
+        win.setContentSize(NSSize(width: 510, height: 610))
+        win.contentMinSize = NSSize(width: 500, height: 420)
+        win.contentMaxSize = NSSize(width: 560, height: 920)
         win.isReleasedWhenClosed = false
         win.center()
         win.delegate = self

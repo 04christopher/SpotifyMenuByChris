@@ -8,7 +8,10 @@ BUILD_DIR="$ROOT_DIR/build"
 APP_BUNDLE="$BUILD_DIR/$APP_NAME.app"
 CONTENTS_DIR="$APP_BUNDLE/Contents"
 MACOS_DIR="$CONTENTS_DIR/MacOS"
+HELPERS_DIR="$CONTENTS_DIR/Helpers"
 RESOURCES_DIR="$CONTENTS_DIR/Resources"
+
+VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$ROOT_DIR/Resources/Info.plist" 2>/dev/null || echo "1.0.0")"
 
 INSTALL_APP=false
 OPEN_APP=false
@@ -16,6 +19,7 @@ ENABLE_WATCHER=false
 DISABLE_WATCHER=false
 UNIVERSAL=false
 MAKE_ZIP=false
+MAKE_DMG=false
 
 for arg in "$@"; do
     case "$arg" in
@@ -25,13 +29,19 @@ for arg in "$@"; do
         --disable-watcher) DISABLE_WATCHER=true ;;
         --universal) UNIVERSAL=true ;;
         --zip) MAKE_ZIP=true ;;
+        --dmg) MAKE_DMG=true ;;
+        --release)
+            UNIVERSAL=true
+            MAKE_ZIP=true
+            MAKE_DMG=true
+            ;;
         -h|--help)
-            echo "Usage: $0 [--universal] [--zip] [--install] [--enable-watcher] [--disable-watcher] [--open]"
+            echo "Usage: $0 [--release] [--universal] [--dmg] [--zip] [--install] [--enable-watcher] [--disable-watcher] [--open]"
             exit 0
             ;;
         *)
             echo "Unknown option: $arg" >&2
-            echo "Usage: $0 [--universal] [--zip] [--install] [--enable-watcher] [--disable-watcher] [--open]" >&2
+            echo "Usage: $0 [--release] [--universal] [--dmg] [--zip] [--install] [--enable-watcher] [--disable-watcher] [--open]" >&2
             exit 1
             ;;
     esac
@@ -40,17 +50,26 @@ done
 cd "$ROOT_DIR"
 
 if [[ "$UNIVERSAL" == true ]]; then
-    echo "Building $APP_NAME and $WATCHER_NAME (universal: arm64 + x86_64)..."
-    swift build -c release --arch arm64 --arch x86_64
-    BIN_DIR="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)"
+    echo "Building $APP_NAME and $WATCHER_NAME v$VERSION (universal: arm64 + x86_64)..."
+    swift build -c release --arch arm64
+    ARM_DIR="$(swift build -c release --arch arm64 --show-bin-path)"
+    swift build -c release --arch x86_64
+    X86_DIR="$(swift build -c release --arch x86_64 --show-bin-path)"
+
+    mkdir -p "$BUILD_DIR/universal-bin"
+    APP_BIN="$BUILD_DIR/universal-bin/$APP_NAME"
+    WATCHER_BIN="$BUILD_DIR/universal-bin/$WATCHER_NAME"
+    lipo -create "$ARM_DIR/$APP_NAME" "$X86_DIR/$APP_NAME" -output "$APP_BIN"
+    lipo -create "$ARM_DIR/$WATCHER_NAME" "$X86_DIR/$WATCHER_NAME" -output "$WATCHER_BIN"
+    ARCH_SUFFIX="universal"
 else
-    echo "Building $APP_NAME and $WATCHER_NAME (release)..."
+    echo "Building $APP_NAME and $WATCHER_NAME v$VERSION (release)..."
     swift build -c release
     BIN_DIR="$(swift build -c release --show-bin-path)"
+    APP_BIN="$BIN_DIR/$APP_NAME"
+    WATCHER_BIN="$BIN_DIR/$WATCHER_NAME"
+    ARCH_SUFFIX="$(uname -m)"
 fi
-
-APP_BIN="$BIN_DIR/$APP_NAME"
-WATCHER_BIN="$BIN_DIR/$WATCHER_NAME"
 
 if [[ ! -f "$APP_BIN" ]]; then
     echo "Error: compiled binary not found at $APP_BIN" >&2
@@ -63,11 +82,14 @@ fi
 
 echo "Assembling $APP_BUNDLE..."
 rm -rf "$APP_BUNDLE"
-mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
+mkdir -p "$MACOS_DIR" "$HELPERS_DIR" "$RESOURCES_DIR"
 
 cp "$APP_BIN" "$MACOS_DIR/$APP_NAME"
+cp "$WATCHER_BIN" "$HELPERS_DIR/$WATCHER_NAME"
 cp "$WATCHER_BIN" "$BUILD_DIR/$WATCHER_NAME"
 cp "$ROOT_DIR/Resources/Info.plist" "$CONTENTS_DIR/Info.plist"
+
+chmod +x "$MACOS_DIR/$APP_NAME" "$HELPERS_DIR/$WATCHER_NAME" "$BUILD_DIR/$WATCHER_NAME"
 
 # Generate AppIcon.icns
 ICONSET_DIR="$BUILD_DIR/AppIcon.iconset"
@@ -76,17 +98,41 @@ swift "$ROOT_DIR/scripts/make_icon.swift" "$ICONSET_DIR"
 iconutil -c icns "$ICONSET_DIR" -o "$RESOURCES_DIR/AppIcon.icns"
 rm -rf "$ICONSET_DIR"
 
-# Ad-hoc sign so macOS Automation permissions persist cleanly
+# Ad-hoc sign embedded helper first, then the outer bundle
+codesign --force --sign - "$HELPERS_DIR/$WATCHER_NAME"
 codesign --force --sign - "$BUILD_DIR/$WATCHER_NAME"
 codesign --force --deep --sign - "$APP_BUNDLE"
 
 echo "Built: $APP_BUNDLE"
 
+ARTIFACT_BASE="$BUILD_DIR/${APP_NAME}-v${VERSION}-${ARCH_SUFFIX}"
+
 if [[ "$MAKE_ZIP" == true ]]; then
-    ZIP_PATH="$BUILD_DIR/$APP_NAME.zip"
+    ZIP_PATH="${ARTIFACT_BASE}.zip"
     rm -f "$ZIP_PATH"
     ditto -c -k --keepParent "$APP_BUNDLE" "$ZIP_PATH"
-    echo "Packaged: $ZIP_PATH"
+    echo "Packaged ZIP: $ZIP_PATH"
+fi
+
+if [[ "$MAKE_DMG" == true ]]; then
+    DMG_PATH="${ARTIFACT_BASE}.dmg"
+    STAGING_DIR="$BUILD_DIR/dmg-staging"
+    rm -rf "$STAGING_DIR" "$DMG_PATH"
+    mkdir -p "$STAGING_DIR"
+
+    cp -R "$APP_BUNDLE" "$STAGING_DIR/$APP_NAME.app"
+    ln -s /Applications "$STAGING_DIR/Applications"
+
+    hdiutil create \
+        -volname "Spotify Now Playing" \
+        -srcfolder "$STAGING_DIR" \
+        -ov \
+        -format UDZO \
+        -imagekey zlib-level=9 \
+        "$DMG_PATH" >/dev/null
+
+    rm -rf "$STAGING_DIR"
+    echo "Packaged DMG: $DMG_PATH"
 fi
 
 TARGET_APP="$APP_BUNDLE"

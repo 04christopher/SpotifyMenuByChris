@@ -11,6 +11,7 @@ struct ThemeBackgroundSurface: View {
     let albumAccent: Color
     let hasTrack: Bool
     let style: ThemeSurfaceStyle
+    var christmasBulbCount: Int = 11
 
     private var radius: CGFloat { theme.cornerRadius }
     private var isCompact: Bool { style == .miniPlayer }
@@ -21,7 +22,7 @@ struct ThemeBackgroundSurface: View {
             if theme == .christmas {
                 ChristmasDecorOverlay(
                     flakeCount: isCompact ? 22 : 28,
-                    bulbCount: 11,
+                    bulbCount: christmasBulbCount,
                     cornerRadius: radius,
                     compact: isCompact
                 )

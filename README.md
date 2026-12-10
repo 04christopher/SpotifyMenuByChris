@@ -44,13 +44,13 @@ chmod +x build.sh scripts/install_watcher.sh scripts/uninstall_watcher.sh
 ./build.sh --install --enable-watcher --open
 ```
 
-### Build a Shareable Universal Release Archive
+### Build a Shareable Universal Release (DMG & ZIP)
 
 ```bash
-./build.sh --universal --zip
+./build.sh --release
 ```
 
-This builds an Apple Silicon + Intel universal `.app` bundle and packages `build/SpotifyNowPlaying.zip` ready for GitHub Releases.
+This builds an Apple Silicon + Intel universal `.app` bundle (with the `SpotifyWatcher` helper embedded inside) and packages both `build/SpotifyNowPlaying-v1.0.0-universal.dmg` and `build/SpotifyNowPlaying-v1.0.0-universal.zip` ready for GitHub Releases.
 
 > **Sharing unsigned builds**: Without an Apple Developer ID / notarization, macOS Gatekeeper will warn recipients on first open. They can allow it via **System Settings → Privacy & Security → Open Anyway**, or run:
 > ```bash

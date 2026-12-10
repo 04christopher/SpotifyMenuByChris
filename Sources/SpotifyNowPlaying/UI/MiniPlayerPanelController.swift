@@ -71,7 +71,8 @@ final class MiniPlayerPanelController: NSObject, NSWindowDelegate {
 
     init(controller: SpotifyController) {
         self.controller = controller
-        let initialRect = NSRect(x: 0, y: 0, width: 344, height: 80)
+        let initialSize = controller.miniPlayerSize.panelSize
+        let initialRect = NSRect(origin: .zero, size: initialSize)
         self.panel = FloatingPanel(
             contentRect: initialRect,
             styleMask: [.nonactivatingPanel, .borderless],
@@ -153,6 +154,40 @@ final class MiniPlayerPanelController: NSObject, NSWindowDelegate {
             self?.applyThemeAppearance()
         }
         .store(in: &cancellables)
+
+        controller.$miniPlayerSize
+            .removeDuplicates()
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] newSize in
+                self?.resizePanel(to: newSize.panelSize)
+            }
+            .store(in: &cancellables)
+    }
+
+    private func resizePanel(to newSize: CGSize) {
+        let oldFrame = panel.frame
+        let screen = NSScreen.screens.first(where: { $0.frame.intersects(oldFrame) })
+            ?? NSScreen.main
+            ?? NSScreen.screens.first
+
+        // Anchor to whichever horizontal/vertical half of the screen the widget sits in
+        // so resizing near a corner expands inward instead of pushing off-screen.
+        var newOrigin = oldFrame.origin
+        if let visible = screen?.visibleFrame {
+            if oldFrame.midX > visible.midX {
+                newOrigin.x = oldFrame.maxX - newSize.width
+            }
+            if oldFrame.midY > visible.midY {
+                newOrigin.y = oldFrame.maxY - newSize.height
+            }
+            newOrigin.x = min(max(visible.minX + 8, newOrigin.x), visible.maxX - newSize.width - 8)
+            newOrigin.y = min(max(visible.minY + 8, newOrigin.y), visible.maxY - newSize.height - 8)
+        }
+
+        let targetFrame = NSRect(origin: newOrigin, size: newSize)
+        panel.setFrame(targetFrame, display: true, animate: panel.isVisible)
+        panel.invalidateShadow()
     }
 
     private func applyThemeAppearance() {

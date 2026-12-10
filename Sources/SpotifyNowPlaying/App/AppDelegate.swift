@@ -25,15 +25,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupDropdownPanel()
         bindState()
 
-        // Apply initial mini-player visibility
+        // Apply initial mini-player visibility & ensure background watcher matches preference
         miniPlayerController.setVisible(controller.isMiniPlayerVisible)
+        WatcherManager.sync(enabled: controller.syncWithSpotify)
     }
 
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         guard let button = statusItem.button else { return }
 
-        button.imagePosition = .imageLeading
+        button.imagePosition = .imageOnly
         button.target = self
         button.action = #selector(handleStatusItemClick(_:))
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -53,17 +54,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func bindState() {
-        Publishers.CombineLatest4(
+        let playbackStream = Publishers.CombineLatest3(
             controller.$currentTrack,
             controller.$playbackState,
-            controller.$isSpotifyRunning,
-            controller.$showTrackInMenuBar
+            controller.$isSpotifyRunning
         )
-        .receive(on: RunLoop.main)
-        .sink { [weak self] _, _, _, _ in
-            self?.updateStatusBarAppearance()
-        }
-        .store(in: &cancellables)
+
+        let menuBarPrefsStream = Publishers.CombineLatest4(
+            controller.$menuBarStyle,
+            controller.$showMenuBarIcon,
+            controller.$menuBarMaxWidth,
+            controller.$hideMenuBarTextWhenPaused
+        )
+
+        Publishers.CombineLatest(playbackStream, menuBarPrefsStream)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _, _ in
+                self?.updateStatusBarAppearance()
+            }
+            .store(in: &cancellables)
 
         controller.$isMiniPlayerVisible
             .removeDuplicates()
@@ -86,42 +95,191 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             symbolName = "music.note"
         }
 
-        button.image = fixedWidthMenuBarIcon(symbolName: symbolName)
+        let canShowText: Bool = {
+            guard controller.menuBarStyle.showsText,
+                  controller.isSpotifyRunning,
+                  controller.currentTrack != nil else { return false }
+            if controller.hideMenuBarTextWhenPaused && !controller.isPlaying {
+                return false
+            }
+            return true
+        }()
 
-        if controller.showTrackInMenuBar,
-           controller.isSpotifyRunning,
-           let track = controller.currentTrack {
-            let title = truncate(track.menuBarTitle, maxLength: 32)
-            button.title = " \(title)"
-            button.toolTip = "\(track.name) — \(track.artist)"
+        button.title = ""
+
+        if canShowText, let track = controller.currentTrack {
+            let includeIcon = controller.showMenuBarIcon
+            let maxWidth = CGFloat(controller.menuBarMaxWidth)
+
+            switch controller.menuBarStyle {
+            case .twoLine:
+                if track.artist.isEmpty {
+                    button.image = renderSingleLineMenuBarImage(
+                        symbolName: includeIcon ? symbolName : nil,
+                        text: track.name,
+                        maxTextWidth: maxWidth
+                    )
+                } else {
+                    button.image = renderTwoLineMenuBarImage(
+                        symbolName: includeIcon ? symbolName : nil,
+                        topLine: track.name,
+                        bottomLine: track.artist,
+                        maxTextWidth: maxWidth
+                    )
+                }
+            case .singleLine:
+                button.image = renderSingleLineMenuBarImage(
+                    symbolName: includeIcon ? symbolName : nil,
+                    text: track.menuBarTitle,
+                    maxTextWidth: maxWidth
+                )
+            case .trackOnly:
+                button.image = renderSingleLineMenuBarImage(
+                    symbolName: includeIcon ? symbolName : nil,
+                    text: track.name,
+                    maxTextWidth: maxWidth
+                )
+            case .iconOnly:
+                button.image = renderIconOnlyImage(symbolName: symbolName)
+            }
+
+            button.toolTip = track.menuBarTitle
         } else {
-            button.title = ""
+            button.image = renderIconOnlyImage(symbolName: symbolName)
             if let track = controller.currentTrack, controller.isSpotifyRunning {
-                button.toolTip = "\(track.name) — \(track.artist)"
+                button.toolTip = track.menuBarTitle
             } else {
                 button.toolTip = "Spotify Now Playing"
             }
         }
     }
 
-    private func fixedWidthMenuBarIcon(symbolName: String) -> NSImage? {
-        let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .medium)
-        guard let symbol = NSImage(systemSymbolName: symbolName, accessibilityDescription: "Spotify Now Playing")?
-            .withSymbolConfiguration(config) else {
-            return nil
-        }
+    // MARK: - Resolution-Independent Retina Template Renderers
 
-        let canvasSize = NSSize(width: 16, height: 16)
-        let canvas = NSImage(size: canvasSize)
-        canvas.lockFocus()
-        let drawOrigin = NSPoint(
-            x: ((canvasSize.width - symbol.size.width) / 2).rounded(),
-            y: ((canvasSize.height - symbol.size.height) / 2).rounded()
+    private func symbolImage(named symbolName: String) -> NSImage? {
+        let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .medium)
+        return NSImage(systemSymbolName: symbolName, accessibilityDescription: "Spotify Now Playing")?
+            .withSymbolConfiguration(config)
+    }
+
+    private func renderIconOnlyImage(symbolName: String) -> NSImage? {
+        guard let symbol = symbolImage(named: symbolName) else { return nil }
+        let canvasSize = NSSize(width: 18, height: 22)
+        let image = NSImage(size: canvasSize, flipped: false) { _ in
+            let drawOrigin = NSPoint(
+                x: ((canvasSize.width - symbol.size.width) / 2).rounded(),
+                y: ((canvasSize.height - symbol.size.height) / 2).rounded()
+            )
+            symbol.draw(in: NSRect(origin: drawOrigin, size: symbol.size))
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+
+    private func renderSingleLineMenuBarImage(
+        symbolName: String?,
+        text: String,
+        maxTextWidth: CGFloat
+    ) -> NSImage {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byTruncatingTail
+
+        let font = NSFont.systemFont(ofSize: 12.5, weight: .regular)
+        let attrs: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .foregroundColor: NSColor.black.withAlphaComponent(0.95),
+            .paragraphStyle: paragraph
+        ]
+        let attrStr = NSAttributedString(string: text, attributes: attrs)
+        let measured = attrStr.size()
+        let textWidth = min(ceil(measured.width), maxTextWidth)
+
+        let iconSlotWidth: CGFloat = (symbolName != nil) ? 16 : 0
+        let gap: CGFloat = (symbolName != nil) ? 5 : 0
+        let totalWidth = max(18, iconSlotWidth + gap + textWidth + 2)
+        let height: CGFloat = 22
+        let symbol = symbolName.flatMap { symbolImage(named: $0) }
+
+        let image = NSImage(size: NSSize(width: totalWidth, height: height), flipped: false) { _ in
+            if let symbol {
+                let iconOrigin = NSPoint(
+                    x: ((iconSlotWidth - symbol.size.width) / 2).rounded(),
+                    y: ((height - symbol.size.height) / 2).rounded()
+                )
+                symbol.draw(in: NSRect(origin: iconOrigin, size: symbol.size))
+            }
+
+            let textHeight = ceil(measured.height)
+            let textRect = NSRect(
+                x: iconSlotWidth + gap,
+                y: ((height - textHeight) / 2).rounded(),
+                width: textWidth,
+                height: textHeight
+            )
+            attrStr.draw(with: textRect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+
+    private func renderTwoLineMenuBarImage(
+        symbolName: String?,
+        topLine: String,
+        bottomLine: String,
+        maxTextWidth: CGFloat
+    ) -> NSImage {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byTruncatingTail
+
+        let topFont = NSFont.systemFont(ofSize: 9.5, weight: .semibold)
+        let bottomFont = NSFont.systemFont(ofSize: 8.5, weight: .regular)
+
+        let topAttr = NSAttributedString(
+            string: topLine,
+            attributes: [
+                .font: topFont,
+                .foregroundColor: NSColor.black.withAlphaComponent(0.96),
+                .paragraphStyle: paragraph
+            ]
         )
-        symbol.draw(in: NSRect(origin: drawOrigin, size: symbol.size))
-        canvas.unlockFocus()
-        canvas.isTemplate = true
-        return canvas
+        let bottomAttr = NSAttributedString(
+            string: bottomLine,
+            attributes: [
+                .font: bottomFont,
+                .foregroundColor: NSColor.black.withAlphaComponent(0.62),
+                .paragraphStyle: paragraph
+            ]
+        )
+
+        let measuredW = max(ceil(topAttr.size().width), ceil(bottomAttr.size().width))
+        let textWidth = min(measuredW, maxTextWidth)
+
+        let iconSlotWidth: CGFloat = (symbolName != nil) ? 16 : 0
+        let gap: CGFloat = (symbolName != nil) ? 5 : 0
+        let totalWidth = max(18, iconSlotWidth + gap + textWidth + 2)
+        let height: CGFloat = 22
+        let symbol = symbolName.flatMap { symbolImage(named: $0) }
+
+        let image = NSImage(size: NSSize(width: totalWidth, height: height), flipped: false) { _ in
+            if let symbol {
+                let iconOrigin = NSPoint(
+                    x: ((iconSlotWidth - symbol.size.width) / 2).rounded(),
+                    y: ((height - symbol.size.height) / 2).rounded()
+                )
+                symbol.draw(in: NSRect(origin: iconOrigin, size: symbol.size))
+            }
+
+            let textX = iconSlotWidth + gap
+            let topRect = NSRect(x: textX, y: 10.5, width: textWidth, height: 11.0)
+            let bottomRect = NSRect(x: textX, y: 0.5, width: textWidth, height: 10.5)
+            topAttr.draw(with: topRect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+            bottomAttr.draw(with: bottomRect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+            return true
+        }
+        image.isTemplate = true
+        return image
     }
 
     private func truncate(_ text: String, maxLength: Int) -> String {
@@ -129,6 +287,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let idx = text.index(text.startIndex, offsetBy: maxLength - 1)
         return String(text[..<idx]).trimmingCharacters(in: .whitespaces) + "…"
     }
+
+    // MARK: - Click & Context Menu
 
     @objc private func handleStatusItemClick(_ sender: NSStatusBarButton) {
         guard let event = NSApp.currentEvent else {
@@ -161,8 +321,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             menu.addItem(.separator())
         }
 
-        let playPauseTitle = controller.isPlaying ? "Pause" : "Play"
-        let playPauseItem = NSMenuItem(title: playPauseTitle, action: #selector(menuPlayPause), keyEquivalent: "")
+        let playPauseItem = NSMenuItem(
+            title: controller.isPlaying ? "Pause" : "Play",
+            action: #selector(menuPlayPause),
+            keyEquivalent: ""
+        )
         playPauseItem.target = self
         menu.addItem(playPauseItem)
 
@@ -190,23 +353,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         miniItem.target = self
         menu.addItem(miniItem)
 
-        let barTextItem = NSMenuItem(
-            title: "Show Track in Menu Bar",
-            action: #selector(menuToggleMenuBarText),
-            keyEquivalent: ""
-        )
-        barTextItem.state = controller.showTrackInMenuBar ? .on : .off
-        barTextItem.target = self
-        menu.addItem(barTextItem)
+        let miniSizeMenuItem = NSMenuItem(title: "Mini-Player Size", action: nil, keyEquivalent: "")
+        let miniSizeSubmenu = NSMenu()
+        for sizeOption in MiniPlayerSize.allCases {
+            let item = NSMenuItem(
+                title: sizeOption.displayName,
+                action: #selector(menuSelectMiniPlayerSize(_:)),
+                keyEquivalent: ""
+            )
+            item.representedObject = sizeOption.rawValue
+            item.state = (controller.miniPlayerSize == sizeOption) ? .on : .off
+            item.target = self
+            miniSizeSubmenu.addItem(item)
+        }
+        miniSizeMenuItem.submenu = miniSizeSubmenu
+        menu.addItem(miniSizeMenuItem)
 
-        let syncItem = NSMenuItem(
-            title: "Open & Close with Spotify",
-            action: #selector(menuToggleSyncWithSpotify),
-            keyEquivalent: ""
-        )
-        syncItem.state = controller.syncWithSpotify ? .on : .off
-        syncItem.target = self
-        menu.addItem(syncItem)
+        let styleMenuItem = NSMenuItem(title: "Menu Bar Style", action: nil, keyEquivalent: "")
+        let styleSubmenu = NSMenu()
+        for styleOption in MenuBarStyle.allCases {
+            let item = NSMenuItem(
+                title: styleOption.displayName,
+                action: #selector(menuSelectMenuBarStyle(_:)),
+                keyEquivalent: ""
+            )
+            item.representedObject = styleOption.rawValue
+            item.state = (controller.menuBarStyle == styleOption) ? .on : .off
+            item.target = self
+            styleSubmenu.addItem(item)
+        }
+        styleMenuItem.submenu = styleSubmenu
+        menu.addItem(styleMenuItem)
 
         let themeMenuItem = NSMenuItem(title: "Theme", action: nil, keyEquivalent: "")
         let themeSubmenu = NSMenu()
@@ -223,6 +400,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         themeMenuItem.submenu = themeSubmenu
         menu.addItem(themeMenuItem)
+
+        let syncItem = NSMenuItem(
+            title: "Open & Close with Spotify",
+            action: #selector(menuToggleSyncWithSpotify),
+            keyEquivalent: ""
+        )
+        syncItem.state = controller.syncWithSpotify ? .on : .off
+        syncItem.target = self
+        menu.addItem(syncItem)
+
+        menu.addItem(.separator())
 
         let openSpotifyItem = NSMenuItem(title: "Open Spotify", action: #selector(menuOpenSpotify), keyEquivalent: "")
         openSpotifyItem.target = self
@@ -248,11 +436,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func menuPrevious() { controller.previousTrack() }
     @objc private func menuToggleShuffle() { controller.toggleShuffle() }
     @objc private func menuToggleMiniPlayer() { controller.isMiniPlayerVisible.toggle() }
-    @objc private func menuToggleMenuBarText() { controller.showTrackInMenuBar.toggle() }
     @objc private func menuToggleSyncWithSpotify() { controller.syncWithSpotify.toggle() }
     @objc private func menuSelectTheme(_ sender: NSMenuItem) {
         if let raw = sender.representedObject as? String, let selected = AppTheme(rawValue: raw) {
             controller.theme = selected
+        }
+    }
+    @objc private func menuSelectMenuBarStyle(_ sender: NSMenuItem) {
+        if let raw = sender.representedObject as? String, let selected = MenuBarStyle(rawValue: raw) {
+            controller.menuBarStyle = selected
+        }
+    }
+    @objc private func menuSelectMiniPlayerSize(_ sender: NSMenuItem) {
+        if let raw = sender.representedObject as? String, let selected = MiniPlayerSize(rawValue: raw) {
+            controller.miniPlayerSize = selected
         }
     }
     @objc private func menuOpenSpotify() { controller.openSpotify() }

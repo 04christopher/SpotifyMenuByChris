@@ -28,9 +28,27 @@ final class SpotifyController: ObservableObject {
         }
     }
 
-    @Published var showTrackInMenuBar: Bool {
+    @Published var menuBarStyle: MenuBarStyle {
         didSet {
-            UserDefaults.standard.set(showTrackInMenuBar, forKey: Keys.showTrackInMenuBar)
+            UserDefaults.standard.set(menuBarStyle.rawValue, forKey: Keys.menuBarStyle)
+        }
+    }
+
+    @Published var showMenuBarIcon: Bool {
+        didSet {
+            UserDefaults.standard.set(showMenuBarIcon, forKey: Keys.showMenuBarIcon)
+        }
+    }
+
+    @Published var menuBarMaxWidth: Double {
+        didSet {
+            UserDefaults.standard.set(menuBarMaxWidth, forKey: Keys.menuBarMaxWidth)
+        }
+    }
+
+    @Published var hideMenuBarTextWhenPaused: Bool {
+        didSet {
+            UserDefaults.standard.set(hideMenuBarTextWhenPaused, forKey: Keys.hideMenuBarTextWhenPaused)
         }
     }
 
@@ -40,9 +58,16 @@ final class SpotifyController: ObservableObject {
         }
     }
 
+    @Published var miniPlayerSize: MiniPlayerSize {
+        didSet {
+            UserDefaults.standard.set(miniPlayerSize.rawValue, forKey: Keys.miniPlayerSize)
+        }
+    }
+
     @Published var syncWithSpotify: Bool {
         didSet {
             UserDefaults.standard.set(syncWithSpotify, forKey: Keys.syncWithSpotify)
+            WatcherManager.sync(enabled: syncWithSpotify)
         }
     }
 
@@ -52,8 +77,13 @@ final class SpotifyController: ObservableObject {
     var isAdjustingVolume: Bool = false
 
     private enum Keys {
-        static let showTrackInMenuBar = "showTrackInMenuBar"
+        static let legacyShowTrackInMenuBar = "showTrackInMenuBar"
+        static let menuBarStyle = "menuBarStyle"
+        static let showMenuBarIcon = "showMenuBarIcon"
+        static let menuBarMaxWidth = "menuBarMaxWidth"
+        static let hideMenuBarTextWhenPaused = "hideMenuBarTextWhenPaused"
         static let isMiniPlayerVisible = "isMiniPlayerVisible"
+        static let miniPlayerSize = "miniPlayerSize"
         static let syncWithSpotify = "syncWithSpotify"
         static let theme = "appTheme"
     }
@@ -75,16 +105,45 @@ final class SpotifyController: ObservableObject {
 
     init() {
         let defaults = UserDefaults.standard
-        if defaults.object(forKey: Keys.showTrackInMenuBar) == nil {
-            self.showTrackInMenuBar = true
+        if let savedStyle = defaults.string(forKey: Keys.menuBarStyle),
+           let parsedStyle = MenuBarStyle(rawValue: savedStyle) {
+            self.menuBarStyle = parsedStyle
+        } else if defaults.object(forKey: Keys.legacyShowTrackInMenuBar) != nil {
+            self.menuBarStyle = defaults.bool(forKey: Keys.legacyShowTrackInMenuBar) ? .singleLine : .iconOnly
         } else {
-            self.showTrackInMenuBar = defaults.bool(forKey: Keys.showTrackInMenuBar)
+            self.menuBarStyle = .singleLine
+        }
+
+        if defaults.object(forKey: Keys.showMenuBarIcon) == nil {
+            self.showMenuBarIcon = true
+        } else {
+            self.showMenuBarIcon = defaults.bool(forKey: Keys.showMenuBarIcon)
+        }
+
+        if defaults.object(forKey: Keys.menuBarMaxWidth) == nil {
+            self.menuBarMaxWidth = 175
+        } else {
+            let stored = defaults.double(forKey: Keys.menuBarMaxWidth)
+            self.menuBarMaxWidth = min(320, max(100, stored))
+        }
+
+        if defaults.object(forKey: Keys.hideMenuBarTextWhenPaused) == nil {
+            self.hideMenuBarTextWhenPaused = false
+        } else {
+            self.hideMenuBarTextWhenPaused = defaults.bool(forKey: Keys.hideMenuBarTextWhenPaused)
         }
 
         if defaults.object(forKey: Keys.isMiniPlayerVisible) == nil {
             self.isMiniPlayerVisible = true
         } else {
             self.isMiniPlayerVisible = defaults.bool(forKey: Keys.isMiniPlayerVisible)
+        }
+
+        if let savedSize = defaults.string(forKey: Keys.miniPlayerSize),
+           let parsedSize = MiniPlayerSize(rawValue: savedSize) {
+            self.miniPlayerSize = parsedSize
+        } else {
+            self.miniPlayerSize = .medium
         }
 
         if defaults.object(forKey: Keys.syncWithSpotify) == nil {
@@ -98,7 +157,7 @@ final class SpotifyController: ObservableObject {
            let parsed = AppTheme(rawValue: savedTheme) {
             self.theme = parsed
         } else {
-            self.theme = .liquidGlass
+            self.theme = .christmas
         }
 
         artworkCache.countLimit = 40
