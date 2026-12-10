@@ -19,8 +19,7 @@ Super lightweight app that doesn't use Spotify API!
 
 <img width="525" height="580" alt="image" src="https://github.com/user-attachments/assets/8d978abc-3d07-4329-a839-0ddb4d30be82" />
 
-
-- **Open & Close with Spotify**: You have the option to pair the launch/exit of the menu with the launch of Spotify app (recommended).
+**Open & Close with Spotify**: You have the option to pair the launch/exit of the menu with the launch of Spotify app (recommended).
 
 ## Requirements
 
