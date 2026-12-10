@@ -4,9 +4,10 @@ Super lightweight app that doesn't use Spotify API!
 ## Features
 
 - **Menu Bar Display & Dropdown**: Shows the current track right in your top menu bar (or icon-only). Left-click drops a sleek control panel directly below the menu bar item with album art, interactive progress scrubbing, shuffle/repeat, volume, and one-click link copy.
-- <img width="527" height="37" alt="image" src="https://github.com/user-attachments/assets/8dea5ec6-68da-4e14-af31-cd036bfc9ee6" />
+<img width="951" height="230" alt="image" src="https://github.com/user-attachments/assets/2938c2f2-8669-4aab-8f62-29670481cab1" />
 
-- <img width="479" height="438" alt="image" src="https://github.com/user-attachments/assets/3d2912bb-707c-46c0-898d-5e4c18aef5fd" />
+
+<img width="479" height="438" alt="image" src="https://github.com/user-attachments/assets/3d2912bb-707c-46c0-898d-5e4c18aef5fd" />
 
 - **Draggable Floating Mini-Player**: Always-on-top frosted widget that floats across Spaces without stealing window focus, drags from anywhere on the card, and remembers its screen position.
 - **Native Liquid Glass & Themes**: Built-in **Settings** window with 6 live-preview themes:
