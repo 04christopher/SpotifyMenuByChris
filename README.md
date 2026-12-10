@@ -15,7 +15,7 @@ Super lightweight app that doesn't use Spotify API!
 
  Draggable, always-on-top menu that floats across Spaces without stealing window focus and remembers its screen position.
 
-**Native Liquid Glass & Themes**: Built-in **Settings** window with live-preview themes:
+**Settings Window**: themes and options!
 
 <img width="525" height="580" alt="image" src="https://github.com/user-attachments/assets/8d978abc-3d07-4329-a839-0ddb4d30be82" />
 
