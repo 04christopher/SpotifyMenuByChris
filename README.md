@@ -1,10 +1,11 @@
-# Spotify Now Playing (macOS)
+# Christopher's Spotify Now Playing Menu for Mac (macOS)
 
-A lightweight, native Swift/SwiftUI macOS app that shows what's playing on Spotify in your **menu bar** and a draggable **floating mini-player** — featuring native macOS Liquid Glass (`NSGlassEffectView`), customizable themes, and zero Spotify API setup.
-
+Super lightweight app that doesn't use Spotify API!
 ## Features
 
 - **Menu Bar Display & Dropdown**: Shows the current track right in your top menu bar (or icon-only). Left-click drops a sleek control panel directly below the menu bar item with album art, interactive progress scrubbing, shuffle/repeat, volume, and one-click link copy.
+- <img width="479" height="438" alt="image" src="https://github.com/user-attachments/assets/3d2912bb-707c-46c0-898d-5e4c18aef5fd" />
+
 - **Draggable Floating Mini-Player**: Always-on-top frosted widget that floats across Spaces without stealing window focus, drags from anywhere on the card, and remembers its screen position.
 - **Native Liquid Glass & Themes**: Built-in **Settings** window with 6 live-preview themes:
   - **Liquid Glass** — native macOS 26+ `NSGlassEffectView` refraction with subtle album tinting
