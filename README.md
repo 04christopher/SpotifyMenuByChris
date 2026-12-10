@@ -7,7 +7,8 @@ Super lightweight app that doesn't use Spotify API!
 ## Features
 
 **Menu Bar Display & Dropdown**: Shows the current track right in your top menu bar (collapsable to icon only). Left-click drops a control panel.
-<img width="1958" height="170" alt="image" src="https://github.com/user-attachments/assets/57dbf381-461d-4297-8e78-2d2e10e10739" />
+<img width="636" height="125" alt="image" src="https://github.com/user-attachments/assets/d31c960a-417f-43b2-8ff7-2fc73d7c29a0" />
+
 
 <img width="844" height="498" alt="image" src="https://github.com/user-attachments/assets/09bb2555-8a34-477d-bdfb-4638e6918867" />
 
