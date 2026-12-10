@@ -2,8 +2,7 @@
 
 Super lightweight app that doesn't use Spotify API!
 
-<img width="1541" height="990" alt="image" src="https://github.com/user-attachments/assets/84c5f4ae-8aa3-414f-ac34-b04733e49a15" />
-
+<img width="1515" height="972" alt="image" src="https://github.com/user-attachments/assets/ed1cd25b-2db1-4a62-9719-881056d728df" />
 
 ## Features
 
