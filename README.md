@@ -10,18 +10,18 @@ Super lightweight app that doesn't use Spotify API!
 
 
 **Draggable Floating Mini-Player**:
+
 <img width="641" height="312" alt="image" src="https://github.com/user-attachments/assets/8073c042-aa12-4e7d-85d7-e71150c02e07" />
+
  Draggable, always-on-top menu that floats across Spaces without stealing window focus and remembers its screen position.
 
-- **Native Liquid Glass & Themes**: Built-in **Settings** window with 6 live-preview themes:
+- **Native Liquid Glass & Themes**: Built-in **Settings** window with live-preview themes:
   - **Liquid Glass** — native macOS 26+ `NSGlassEffectView` refraction with subtle album tinting
   - **Clear Glass** — pure optical transparent glass
   - **Album Glow** — dynamic color tinting extracted from the current album cover
   - **Obsidian** — minimal high-contrast dark glass
-  - **Spotify** — dark charcoal with classic Spotify green accents
   - **Christmas** — animated winter pastel theme with icy crystal snowflakes, twinkling fairy lights, swaying ornaments, and holly accents
-- **Open & Close with Spotify**: Optional event-driven `LaunchAgent` watcher (`SpotifyWatcher`) that launches the app when Spotify opens (zero polling) and quits it automatically when Spotify closes.
-- **Zero API Keys**: Talks directly to the Spotify desktop app over macOS AppleScript and `com.spotify.client.PlaybackStateChanged` notifications (never auto-launches Spotify if it's closed).
+- **Open & Close with Spotify**: You have the option to pair the launch/exit of the menu with the launch of Spotify app (recommended).
 
 ## Requirements
 
@@ -67,42 +67,9 @@ Click **Allow** so it can read track info and control playback. You can update t
 ./scripts/uninstall_watcher.sh
 ```
 
-## Project Structure
+## Adding a New 
 
-```text
-├── Package.swift
-├── build.sh
-├── Resources/
-│   └── Info.plist
-├── scripts/
-│   ├── make_icon.swift
-│   ├── install_watcher.sh
-│   └── uninstall_watcher.sh
-└── Sources/
-    ├── SpotifyNowPlaying/
-    │   ├── main.swift
-    │   ├── App/
-    │   │   └── AppDelegate.swift
-    │   ├── Spotify/
-    │   │   ├── SpotifyController.swift
-    │   │   └── SpotifyTrack.swift
-    │   ├── Themes/
-    │   │   ├── AppTheme.swift
-    │   │   ├── ThemeSurfaces.swift
-    │   │   └── ChristmasEffects.swift
-    │   └── UI/
-    │       ├── MenuBarPanelController.swift
-    │       ├── MiniPlayerPanelController.swift
-    │       ├── MiniPlayerView.swift
-    │       ├── PlayerComponents.swift
-    │       ├── PopoverPlayerView.swift
-    │       ├── SettingsView.swift
-    │       └── SettingsWindowController.swift
-    └── SpotifyWatcher/
-        └── main.swift
-```
-
-## Adding a New Theme
+Please recommend new themes to me!
 
 1. Add a new case to `AppTheme` in `Sources/SpotifyNowPlaying/Themes/AppTheme.swift`.
 2. Add its background & border styling in `Sources/SpotifyNowPlaying/Themes/ThemeSurfaces.swift` (and any custom animated overlays as a new file under `Themes/`).
