@@ -7,14 +7,11 @@ Super lightweight app that doesn't use Spotify API!
 
 <img width="1958" height="170" alt="image" src="https://github.com/user-attachments/assets/57dbf381-461d-4297-8e78-2d2e10e10739" />
 
-<img width="1505" height="241" alt="image" src="https://github.com/user-attachments/assets/12cb397d-0c7c-4913-b994-e6ad18fe1355" />
-
-<img width="951" height="230" alt="image" src="https://github.com/user-attachments/assets/2938c2f2-8669-4aab-8f62-29670481cab1" />
-
-
 <img width="479" height="438" alt="image" src="https://github.com/user-attachments/assets/3d2912bb-707c-46c0-898d-5e4c18aef5fd" />
 
 - **Draggable Floating Mini-Player**: Always-on-top frosted widget that floats across Spaces without stealing window focus, drags from anywhere on the card, and remembers its screen position.
+<img width="641" height="312" alt="image" src="https://github.com/user-attachments/assets/8073c042-aa12-4e7d-85d7-e71150c02e07" />
+
 - **Native Liquid Glass & Themes**: Built-in **Settings** window with 6 live-preview themes:
   - **Liquid Glass** — native macOS 26+ `NSGlassEffectView` refraction with subtle album tinting
   - **Clear Glass** — pure optical transparent glass
