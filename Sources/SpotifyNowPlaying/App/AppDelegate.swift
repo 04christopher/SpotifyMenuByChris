@@ -149,7 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let track = controller.currentTrack, controller.isSpotifyRunning {
                 button.toolTip = track.menuBarTitle
             } else {
-                button.toolTip = "Spotify Now Playing"
+                button.toolTip = "Spotify Menu By Chris"
             }
         }
     }
@@ -158,7 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func symbolImage(named symbolName: String) -> NSImage? {
         let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .medium)
-        return NSImage(systemSymbolName: symbolName, accessibilityDescription: "Spotify Now Playing")?
+        return NSImage(systemSymbolName: symbolName, accessibilityDescription: "Spotify Menu By Chris")?
             .withSymbolConfiguration(config)
     }
 
@@ -422,7 +422,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         menu.addItem(.separator())
 
-        let quitItem = NSMenuItem(title: "Quit Spotify Now Playing", action: #selector(menuQuit), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: "Quit Spotify Menu By Chris", action: #selector(menuQuit), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
 

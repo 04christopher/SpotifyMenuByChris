@@ -25,7 +25,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
         let hosting = NSHostingController(rootView: SettingsView(controller: controller))
         let win = NSWindow(contentViewController: hosting)
-        win.title = "Spotify Now Playing Settings"
+        win.title = "Spotify Menu By Chris Settings"
         win.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         win.setContentSize(NSSize(width: 510, height: 610))
         win.contentMinSize = NSSize(width: 500, height: 420)

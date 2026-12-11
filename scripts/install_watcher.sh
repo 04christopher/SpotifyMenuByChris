@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_BUNDLE="${1:-$ROOT_DIR/build/SpotifyNowPlaying.app}"
+APP_BUNDLE="${1:-$ROOT_DIR/build/Spotify Menu By Chris.app}"
 BUILT_WATCHER="$APP_BUNDLE/Contents/Helpers/SpotifyWatcher"
 if [[ ! -x "$BUILT_WATCHER" ]]; then
     BUILT_WATCHER="$ROOT_DIR/build/SpotifyWatcher"

@@ -2,10 +2,12 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-APP_NAME="SpotifyNowPlaying"
+APP_BIN_NAME="SpotifyNowPlaying"
+APP_DISPLAY_NAME="Spotify Menu By Chris"
+ARTIFACT_NAME="SpotifyMenuByChris"
 WATCHER_NAME="SpotifyWatcher"
 BUILD_DIR="$ROOT_DIR/build"
-APP_BUNDLE="$BUILD_DIR/$APP_NAME.app"
+APP_BUNDLE="$BUILD_DIR/$APP_DISPLAY_NAME.app"
 CONTENTS_DIR="$APP_BUNDLE/Contents"
 MACOS_DIR="$CONTENTS_DIR/MacOS"
 HELPERS_DIR="$CONTENTS_DIR/Helpers"
@@ -50,23 +52,23 @@ done
 cd "$ROOT_DIR"
 
 if [[ "$UNIVERSAL" == true ]]; then
-    echo "Building $APP_NAME and $WATCHER_NAME v$VERSION (universal: arm64 + x86_64)..."
+    echo "Building $APP_DISPLAY_NAME and $WATCHER_NAME v$VERSION (universal: arm64 + x86_64)..."
     swift build -c release --arch arm64
     ARM_DIR="$(swift build -c release --arch arm64 --show-bin-path)"
     swift build -c release --arch x86_64
     X86_DIR="$(swift build -c release --arch x86_64 --show-bin-path)"
 
     mkdir -p "$BUILD_DIR/universal-bin"
-    APP_BIN="$BUILD_DIR/universal-bin/$APP_NAME"
+    APP_BIN="$BUILD_DIR/universal-bin/$APP_BIN_NAME"
     WATCHER_BIN="$BUILD_DIR/universal-bin/$WATCHER_NAME"
-    lipo -create "$ARM_DIR/$APP_NAME" "$X86_DIR/$APP_NAME" -output "$APP_BIN"
+    lipo -create "$ARM_DIR/$APP_BIN_NAME" "$X86_DIR/$APP_BIN_NAME" -output "$APP_BIN"
     lipo -create "$ARM_DIR/$WATCHER_NAME" "$X86_DIR/$WATCHER_NAME" -output "$WATCHER_BIN"
     ARCH_SUFFIX="universal"
 else
-    echo "Building $APP_NAME and $WATCHER_NAME v$VERSION (release)..."
+    echo "Building $APP_DISPLAY_NAME and $WATCHER_NAME v$VERSION (release)..."
     swift build -c release
     BIN_DIR="$(swift build -c release --show-bin-path)"
-    APP_BIN="$BIN_DIR/$APP_NAME"
+    APP_BIN="$BIN_DIR/$APP_BIN_NAME"
     WATCHER_BIN="$BIN_DIR/$WATCHER_NAME"
     ARCH_SUFFIX="$(uname -m)"
 fi
@@ -84,12 +86,12 @@ echo "Assembling $APP_BUNDLE..."
 rm -rf "$APP_BUNDLE"
 mkdir -p "$MACOS_DIR" "$HELPERS_DIR" "$RESOURCES_DIR"
 
-cp "$APP_BIN" "$MACOS_DIR/$APP_NAME"
+cp "$APP_BIN" "$MACOS_DIR/$APP_BIN_NAME"
 cp "$WATCHER_BIN" "$HELPERS_DIR/$WATCHER_NAME"
 cp "$WATCHER_BIN" "$BUILD_DIR/$WATCHER_NAME"
 cp "$ROOT_DIR/Resources/Info.plist" "$CONTENTS_DIR/Info.plist"
 
-chmod +x "$MACOS_DIR/$APP_NAME" "$HELPERS_DIR/$WATCHER_NAME" "$BUILD_DIR/$WATCHER_NAME"
+chmod +x "$MACOS_DIR/$APP_BIN_NAME" "$HELPERS_DIR/$WATCHER_NAME" "$BUILD_DIR/$WATCHER_NAME"
 
 # Generate AppIcon.icns
 ICONSET_DIR="$BUILD_DIR/AppIcon.iconset"
@@ -105,7 +107,7 @@ codesign --force --deep --sign - "$APP_BUNDLE"
 
 echo "Built: $APP_BUNDLE"
 
-ARTIFACT_BASE="$BUILD_DIR/${APP_NAME}-v${VERSION}-${ARCH_SUFFIX}"
+ARTIFACT_BASE="$BUILD_DIR/${ARTIFACT_NAME}-v${VERSION}-${ARCH_SUFFIX}"
 
 if [[ "$MAKE_ZIP" == true ]]; then
     ZIP_PATH="${ARTIFACT_BASE}.zip"
@@ -120,11 +122,11 @@ if [[ "$MAKE_DMG" == true ]]; then
     rm -rf "$STAGING_DIR" "$DMG_PATH"
     mkdir -p "$STAGING_DIR"
 
-    cp -R "$APP_BUNDLE" "$STAGING_DIR/$APP_NAME.app"
+    cp -R "$APP_BUNDLE" "$STAGING_DIR/$APP_DISPLAY_NAME.app"
     ln -s /Applications "$STAGING_DIR/Applications"
 
     hdiutil create \
-        -volname "Spotify Now Playing" \
+        -volname "$APP_DISPLAY_NAME" \
         -srcfolder "$STAGING_DIR" \
         -ov \
         -format UDZO \
@@ -137,7 +139,7 @@ fi
 
 TARGET_APP="$APP_BUNDLE"
 if [[ "$INSTALL_APP" == true ]]; then
-    TARGET_APP="/Applications/$APP_NAME.app"
+    TARGET_APP="/Applications/$APP_DISPLAY_NAME.app"
     echo "Installing to $TARGET_APP..."
     rm -rf "$TARGET_APP"
     cp -R "$APP_BUNDLE" "$TARGET_APP"

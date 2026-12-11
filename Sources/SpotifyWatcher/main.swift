@@ -55,9 +55,14 @@ final class WatcherDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        let appsURL = URL(fileURLWithPath: "/Applications/SpotifyNowPlaying.app")
+        let appsURL = URL(fileURLWithPath: "/Applications/Spotify Menu By Chris.app")
         if fm.fileExists(atPath: appsURL.path) {
             return appsURL
+        }
+
+        let legacyAppsURL = URL(fileURLWithPath: "/Applications/SpotifyNowPlaying.app")
+        if fm.fileExists(atPath: legacyAppsURL.path) {
+            return legacyAppsURL
         }
 
         return NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.helperBundleID)

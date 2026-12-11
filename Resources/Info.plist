@@ -5,7 +5,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>Spotify Now Playing</string>
+    <string>Spotify Menu By Chris</string>
     <key>CFBundleExecutable</key>
     <string>SpotifyNowPlaying</string>
     <key>CFBundleIconFile</key>
@@ -15,7 +15,7 @@
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>Spotify Now Playing</string>
+    <string>Spotify Menu By Chris</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -27,7 +27,7 @@
     <key>LSUIElement</key>
     <true/>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Spotify Now Playing needs permission to read the currently playing track and control playback in Spotify.</string>
+    <string>Spotify Menu By Chris needs permission to read the currently playing track and control playback in Spotify.</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>

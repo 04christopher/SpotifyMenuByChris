@@ -46,13 +46,13 @@ chmod +x build.sh scripts/install_watcher.sh scripts/uninstall_watcher.sh
 
 > **Sharing unsigned builds**: Without an Apple Developer ID / notarization, macOS Gatekeeper will warn recipients on first open. They can allow it via **System Settings → Privacy & Security → Open Anyway**, or run:
 > ```bash
-> xattr -dr com.apple.quarantine /Applications/SpotifyNowPlaying.app
+> xattr -dr com.apple.quarantine "/Applications/Spotify Menu By Chris.app"
 > ```
 
 ### First-Time macOS Automation Permission
 
 The first time Spotify is running while this app is open, macOS prompts:
-> *"Spotify Now Playing" wants access to control "Spotify".*
+> *"Spotify Menu By Chris" wants access to control "Spotify".*
 
 Click **Allow** so it can read track info and control playback. You can update this anytime in **System Settings → Privacy & Security → Automation**.
 

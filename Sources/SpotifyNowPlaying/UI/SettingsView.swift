@@ -34,7 +34,7 @@ struct SettingsView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Spotify Now Playing")
+                        Text("Spotify Menu By Chris")
                             .font(.system(size: 15, weight: .semibold))
                         Text("Customize appearance, menu bar, and mini-player")
                             .font(.system(size: 11.5))
