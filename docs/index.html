@@ -1022,6 +1022,143 @@
 
     footer a:hover { color: var(--text); }
 
+    /* Cute strolling cats along the bottom edge of the page */
+    .cat-parade {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 64px;
+      pointer-events: none;
+      z-index: 35;
+      overflow: hidden;
+    }
+
+    .cat-walker {
+      position: absolute;
+      bottom: 2px;
+      left: 0;
+      width: 56px;
+      height: 44px;
+      pointer-events: auto;
+      cursor: pointer;
+      will-change: transform;
+      filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.16));
+      transition: filter 0.15s ease;
+    }
+
+    .cat-walker:hover {
+      filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.24));
+    }
+
+    .cat-walker .cat-svg {
+      width: 56px;
+      height: 44px;
+      display: block;
+      transform-origin: center bottom;
+    }
+
+    .cat-walker.facing-left .cat-svg {
+      transform: scaleX(-1);
+    }
+
+    .cat-walker.walking .cat-body-group {
+      animation: catBob 0.36s ease-in-out infinite alternate;
+    }
+
+    .cat-walker.walking .paw-a {
+      transform-origin: 20px 34px;
+      animation: pawSwingA 0.36s ease-in-out infinite alternate;
+    }
+
+    .cat-walker.walking .paw-b {
+      transform-origin: 36px 34px;
+      animation: pawSwingB 0.36s ease-in-out infinite alternate;
+    }
+
+    .cat-walker .cat-tail {
+      transform-origin: 12px 26px;
+      animation: tailSwish 1.1s ease-in-out infinite alternate;
+    }
+
+    .cat-walker .cat-eyes {
+      transform-origin: 41px 20px;
+      animation: catBlink 4.2s ease-in-out infinite;
+    }
+
+    .cat-walker.happy .cat-svg {
+      animation: catHop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .cat-bubble {
+      position: absolute;
+      left: 50%;
+      bottom: 42px;
+      transform: translateX(-50%);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+      animation: bubbleFloat 1.15s ease-out forwards;
+    }
+
+    @keyframes catBob {
+      from { transform: translateY(0px); }
+      to { transform: translateY(-1.8px); }
+    }
+
+    @keyframes pawSwingA {
+      from { transform: rotate(-14deg); }
+      to { transform: rotate(14deg); }
+    }
+
+    @keyframes pawSwingB {
+      from { transform: rotate(14deg); }
+      to { transform: rotate(-14deg); }
+    }
+
+    @keyframes tailSwish {
+      from { transform: rotate(-12deg); }
+      to { transform: rotate(16deg); }
+    }
+
+    @keyframes catBlink {
+      0%, 44%, 48%, 100% { transform: scaleY(1); }
+      46% { transform: scaleY(0.12); }
+    }
+
+    @keyframes catHop {
+      0% { transform: translateY(0); }
+      45% { transform: translateY(-9px); }
+      100% { transform: translateY(0); }
+    }
+
+    .cat-walker.facing-left.happy .cat-svg {
+      animation: catHopLeft 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes catHopLeft {
+      0% { transform: scaleX(-1) translateY(0); }
+      45% { transform: scaleX(-1) translateY(-9px); }
+      100% { transform: scaleX(-1) translateY(0); }
+    }
+
+    @keyframes bubbleFloat {
+      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.85); }
+      18% { opacity: 1; transform: translate(-50%, 0px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -18px) scale(0.96); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cat-parade { display: none; }
+    }
+
     @media (max-width: 760px) {
       main { padding-top: 38px; }
       .code-backdrop { grid-template-columns: 1fr; }
@@ -1277,6 +1414,7 @@
     <a href="https://github.com/04christopher/SpotifyMenuByChris/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
   </footer>
 
+  <div class="cat-parade" id="cat-parade" aria-hidden="true"></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -1994,6 +2132,169 @@
 
     renderState();
     requestAnimationFrame(tickChristmas);
+
+    // =====================================================
+    // 5. Cute Strolling Cats Parade Along the Bottom Edge
+    // =====================================================
+    (function initCatParade() {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const parade = document.getElementById('cat-parade');
+      if (!parade) return;
+
+      const coats = [
+        { body: '#f5a25d', belly: '#ffe6cc', stripe: '#d97b34', ear: '#f9b8c6', collar: '#e64261' }, // Orange tabby
+        { body: '#272b36', belly: '#f8fafc', stripe: '#181b24', ear: '#f4a8b8', collar: '#60a5fa' }, // Tuxedo
+        { body: '#f7f1e8', belly: '#ffffff', stripe: '#d89b6a', ear: '#f9b8c6', collar: '#f472b6' }, // Cream calico
+        { body: '#94a0b2', belly: '#e2e8f0', stripe: '#64748b', ear: '#f4b6c2', collar: '#a78bfa' }  // Misty grey
+      ];
+
+      const petReactions = ['♡', 'meow ♪', 'purr~', '♫', 'prrr ♡'];
+      const activeCats = [];
+
+      function buildCatSVG(coat) {
+        return `
+          <svg class="cat-svg" viewBox="0 0 64 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g class="cat-body-group">
+              <!-- Swishing tail -->
+              <path class="cat-tail" d="M13 28 C4 26, 4 13, 11 11" stroke="${coat.body}" stroke-width="5.2" stroke-linecap="round"/>
+              <!-- Back legs -->
+              <rect class="paw-b" x="15" y="32" width="5.5" height="12" rx="2.75" fill="${coat.stripe}"/>
+              <rect class="paw-a" x="22" y="32" width="5.5" height="12" rx="2.75" fill="${coat.body}"/>
+              <!-- Front legs -->
+              <rect class="paw-a" x="34" y="32" width="5.5" height="12" rx="2.75" fill="${coat.stripe}"/>
+              <rect class="paw-b" x="40" y="32" width="5.5" height="12" rx="2.75" fill="${coat.body}"/>
+              <!-- Chubby torso -->
+              <ellipse cx="29" cy="28" rx="16.5" ry="10.5" fill="${coat.body}"/>
+              <!-- Belly patch -->
+              <ellipse cx="30" cy="31.5" rx="10" ry="5.5" fill="${coat.belly}" opacity="0.92"/>
+              <!-- Back stripes -->
+              <path d="M22 18.5 Q24 22 22 24.5 M27.5 18 Q29.5 21.5 27.5 24 M33 18.5 Q35 21.5 33 24" stroke="${coat.stripe}" stroke-width="2.1" stroke-linecap="round" opacity="0.65"/>
+              <!-- Collar -->
+              <path d="M36 24.5 Q42 27.5 46.5 24.5" stroke="${coat.collar}" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="43.5" cy="27.2" r="1.8" fill="#fbbf24"/>
+              <!-- Ears -->
+              <path d="M37 14 L39.5 5.5 L45 12 Z" fill="${coat.body}"/>
+              <path d="M39.2 12.6 L40.3 8.2 L43.4 11.7 Z" fill="${coat.ear}"/>
+              <path d="M46.5 12 L52.5 5.5 L54 14.5 Z" fill="${coat.body}"/>
+              <path d="M48 11.8 L51.5 8.2 L52.4 12.8 Z" fill="${coat.ear}"/>
+              <!-- Cute round head -->
+              <circle cx="46" cy="19.5" r="9.5" fill="${coat.body}"/>
+              <!-- Rosy cheeks -->
+              <ellipse cx="41.5" cy="22" rx="2" ry="1.2" fill="#f472b6" opacity="0.45"/>
+              <ellipse cx="52" cy="22" rx="2" ry="1.2" fill="#f472b6" opacity="0.45"/>
+              <!-- Blinking eyes -->
+              <g class="cat-eyes">
+                <circle cx="43.5" cy="19" r="1.55" fill="#0f172a"/>
+                <circle cx="50.5" cy="19" r="1.55" fill="#0f172a"/>
+                <circle cx="44" cy="18.4" r="0.55" fill="#ffffff"/>
+                <circle cx="51" cy="18.4" r="0.55" fill="#ffffff"/>
+              </g>
+              <!-- Tiny pink nose & :3 mouth -->
+              <ellipse cx="47.2" cy="21.4" rx="1.2" ry="0.85" fill="#f472b6"/>
+              <path d="M45.3 22.8 Q46.3 24 47.2 22.7 Q48.2 24 49.2 22.8" stroke="#0f172a" stroke-width="1.1" stroke-linecap="round" fill="none" opacity="0.72"/>
+            </g>
+          </svg>
+        `;
+      }
+
+      function popBubble(catEl, text) {
+        const b = document.createElement('span');
+        b.className = 'cat-bubble';
+        b.textContent = text;
+        catEl.appendChild(b);
+        setTimeout(() => b.remove(), 1180);
+      }
+
+      function spawnCat(initialDelayStart) {
+        if (activeCats.length >= 3) return;
+        const coat = coats[Math.floor(Math.random() * coats.length)];
+        const goingRight = Math.random() > 0.45;
+        const el = document.createElement('div');
+        el.className = 'cat-walker walking' + (goingRight ? '' : ' facing-left');
+        el.innerHTML = buildCatSVG(coat);
+        parade.appendChild(el);
+
+        const startX = initialDelayStart
+          ? (goingRight ? -40 : window.innerWidth + 10)
+          : (goingRight ? -64 : window.innerWidth + 12);
+
+        const cat = {
+          el,
+          x: startX,
+          dir: goingRight ? 1 : -1,
+          speed: 34 + Math.random() * 24, // px/sec
+          pauseLeft: 0,
+          nextPauseIn: 4 + Math.random() * 6,
+          nextNoteIn: 2.5 + Math.random() * 3.5
+        };
+
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          el.classList.remove('happy');
+          void el.offsetWidth;
+          el.classList.add('happy');
+          popBubble(el, petReactions[Math.floor(Math.random() * petReactions.length)]);
+          setTimeout(() => el.classList.remove('happy'), 380);
+        });
+
+        activeCats.push(cat);
+      }
+
+      let lastTime = performance.now();
+      function tickCats(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        const w = window.innerWidth;
+
+        for (let i = activeCats.length - 1; i >= 0; i--) {
+          const cat = activeCats[i];
+
+          if (cat.pauseLeft > 0) {
+            cat.pauseLeft -= dt;
+            if (cat.pauseLeft <= 0) {
+              cat.el.classList.add('walking');
+              cat.nextPauseIn = 6 + Math.random() * 8;
+            }
+          } else {
+            cat.x += cat.dir * cat.speed * dt;
+            cat.nextPauseIn -= dt;
+            if (cat.nextPauseIn <= 0 && cat.x > 60 && cat.x < w - 120) {
+              cat.pauseLeft = 1.4 + Math.random() * 1.8;
+              cat.el.classList.remove('walking');
+            }
+          }
+
+          // Vibe with music notes when Phoebe Bridgers is playing!
+          if (state.playing && cat.x > 40 && cat.x < w - 80) {
+            cat.nextNoteIn -= dt;
+            if (cat.nextNoteIn <= 0) {
+              popBubble(cat.el, Math.random() > 0.5 ? '♪' : '♫');
+              cat.nextNoteIn = 3.2 + Math.random() * 4.0;
+            }
+          }
+
+          cat.el.style.transform = `translate3d(${cat.x.toFixed(1)}px, 0, 0)`;
+
+          if ((cat.dir === 1 && cat.x > w + 70) || (cat.dir === -1 && cat.x < -80)) {
+            cat.el.remove();
+            activeCats.splice(i, 1);
+          }
+        }
+
+        requestAnimationFrame(tickCats);
+      }
+
+      // Start first cat shortly after load, then keep a cozy trickle strolling by
+      setTimeout(() => spawnCat(true), 1200);
+      setTimeout(() => spawnCat(false), 5500);
+      setInterval(() => {
+        if (activeCats.length < 2 || (activeCats.length < 3 && Math.random() > 0.45)) {
+          spawnCat(false);
+        }
+      }, 6500);
+
+      requestAnimationFrame(tickCats);
+    })();
   </script>
 </body>
 </html>
