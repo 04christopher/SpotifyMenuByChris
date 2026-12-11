@@ -921,38 +921,60 @@
       background: rgba(0, 0, 0, 0.65);
     }
 
-    /* Collapsible Gatekeeper tip */
-    details.note {
-      margin-top: 22px;
-      max-width: 560px;
-      font-size: 12.5px;
+    /* Clean, reassuring first-time Open Anyway card */
+    .open-guide {
+      margin-top: 24px;
+      width: 100%;
+      max-width: 520px;
+      padding: 16px 20px;
+      border-radius: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: var(--shadow);
+      text-align: left;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .open-guide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .open-guide h2 {
+      font-size: 14px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+
+    .open-guide-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.06);
       color: var(--muted);
     }
 
-    details.note summary {
-      cursor: pointer;
-      list-style: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      border-radius: 999px;
+    @media (prefers-color-scheme: dark) {
+      .open-guide-tag { background: rgba(255, 255, 255, 0.08); }
     }
 
-    details.note summary::-webkit-details-marker { display: none; }
-    details.note summary:hover { color: var(--text); }
-
-    .note-body {
-      margin-top: 10px;
-      padding: 14px 16px;
-      border-radius: 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      text-align: left;
-      line-height: 1.55;
+    .open-steps {
+      margin: 8px 0 10px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
+
+    .open-steps strong { color: var(--text); }
 
     .cmd {
       margin-top: 8px;
@@ -961,7 +983,7 @@
       justify-content: space-between;
       gap: 10px;
       padding: 8px 10px;
-      border-radius: 9px;
+      border-radius: 10px;
       background: rgba(15, 23, 42, 0.06);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 11.5px;
@@ -986,7 +1008,7 @@
 
     /* Compact Liquid Glass Feedback & Requests box */
     .feedback-card {
-      margin-top: 28px;
+      margin-top: 16px;
       width: 100%;
       max-width: 520px;
       padding: 18px 20px;
@@ -1486,16 +1508,24 @@
       </div>
     </section>
 
-    <details class="note">
-      <summary>Unsigned macOS app — first-time install tip ▾</summary>
-      <div class="note-body">
-        Drag <strong>Spotify Menu By Chris.app</strong> into <strong>Applications</strong>. If macOS Gatekeeper warns on first open, allow it in <strong>System Settings → Privacy &amp; Security → Open Anyway</strong>, or run:
-        <div class="cmd">
-          <code id="quarantine-cmd">xattr -dr com.apple.quarantine "/Applications/Spotify Menu By Chris.app"</code>
-          <button class="copy-btn" id="copy-btn" type="button">Copy</button>
-        </div>
+    <section class="open-guide" id="install" aria-label="First time opening guide">
+      <div class="open-guide-header">
+        <h2>First time opening?</h2>
+        <span class="open-guide-tag">One-time step</span>
       </div>
-    </details>
+      <p>
+        Because this is a free indie app without a paid Apple Developer certificate, macOS will say it <em>"could not verify"</em> the app on first launch:
+      </p>
+      <ol class="open-steps">
+        <li>Drag <strong>Spotify Menu By Chris.app</strong> into <strong>Applications</strong>, open it, and click <strong>Done</strong> on the popup.</li>
+        <li>Open <strong>System Settings → Privacy &amp; Security</strong>, scroll down, and click <strong>Open Anyway</strong>.</li>
+      </ol>
+      <p style="font-size: 12px;">Or allow it in one line via Terminal:</p>
+      <div class="cmd">
+        <code id="quarantine-cmd">xattr -dr com.apple.quarantine "/Applications/Spotify Menu By Chris.app"</code>
+        <button class="copy-btn" id="copy-btn" type="button">Copy</button>
+      </div>
+    </section>
 
     <section class="feedback-card" id="feedback" aria-label="Feedback and Requests">
       <h2>Feedback and Requests</h2>
