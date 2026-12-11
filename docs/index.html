@@ -3,35 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Spotify Now Playing for macOS</title>
-  <meta name="description" content="A lightweight native macOS menu bar app and draggable floating mini-player for Spotify — with Liquid Glass, custom themes, and zero API setup." />
+  <title>Spotify Now Playing — macOS</title>
+  <meta name="description" content="A lightweight native macOS menu bar & floating mini-player for Spotify." />
   <style>
     :root {
-      --bg: #f6f8fb;
-      --surface: rgba(255, 255, 255, 0.72);
-      --surface-strong: rgba(255, 255, 255, 0.88);
+      --bg: #f5f7fa;
+      --glass: rgba(255, 255, 255, 0.68);
+      --glass-hover: rgba(255, 255, 255, 0.90);
       --border: rgba(15, 23, 42, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.75);
-      --text: #0f172a;
-      --muted: #526075;
+      --rim: rgba(255, 255, 255, 0.85);
+      --text: #0b1220;
+      --muted: #5c687a;
       --accent: #18a94e;
       --accent-hover: #149343;
-      --shadow: 0 20px 50px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04);
-      --radius: 22px;
+      --shadow: 0 28px 70px rgba(15, 23, 42, 0.10), 0 2px 10px rgba(15, 23, 42, 0.04);
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #0b0f14;
-        --surface: rgba(22, 28, 36, 0.72);
-        --surface-strong: rgba(28, 35, 45, 0.88);
+        --bg: #080b10;
+        --glass: rgba(20, 26, 35, 0.66);
+        --glass-hover: rgba(30, 38, 50, 0.88);
         --border: rgba(255, 255, 255, 0.10);
-        --border-strong: rgba(255, 255, 255, 0.14);
-        --text: #f1f5f9;
-        --muted: #94a3b8;
+        --rim: rgba(255, 255, 255, 0.14);
+        --text: #f3f6fa;
+        --muted: #8b98ab;
         --accent: #1ed760;
         --accent-hover: #18c254;
-        --shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 2px 10px rgba(0, 0, 0, 0.25);
+        --shadow: 0 32px 80px rgba(0, 0, 0, 0.55), 0 2px 12px rgba(0, 0, 0, 0.30);
       }
     }
 
@@ -41,138 +40,98 @@
       padding: 0;
     }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.55;
-      -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
+    html, body {
+      min-height: 100%;
     }
 
-    /* Ambient soft macOS Liquid Glass backdrop */
-    .backdrop {
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .aura {
       position: fixed;
       inset: 0;
       z-index: -1;
       pointer-events: none;
       background:
-        radial-gradient(circle at 18% 12%, rgba(29, 185, 84, 0.16), transparent 42%),
-        radial-gradient(circle at 82% 16%, rgba(96, 165, 250, 0.18), transparent 44%),
-        radial-gradient(circle at 55% 65%, rgba(244, 114, 182, 0.12), transparent 46%);
+        radial-gradient(ellipse 65% 50% at 50% -10%, rgba(29, 185, 84, 0.18), transparent 60%),
+        radial-gradient(ellipse 45% 40% at 85% 20%, rgba(96, 165, 250, 0.15), transparent 60%),
+        radial-gradient(ellipse 45% 40% at 15% 80%, rgba(244, 114, 182, 0.11), transparent 60%);
     }
 
-    .container {
-      max-width: 980px;
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 860px;
       margin: 0 auto;
-      padding: 28px 22px 72px;
-    }
-
-    /* Top nav */
-    nav {
+      padding: 56px 24px 36px;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      margin-bottom: 52px;
-    }
-
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: var(--text);
-      font-weight: 600;
-      font-size: 15px;
-      letter-spacing: -0.01em;
-    }
-
-    .brand-icon {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
-      box-shadow: 0 4px 12px rgba(24, 169, 78, 0.28);
-    }
-
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-    }
-
-    .nav-links a {
-      color: var(--muted);
-      text-decoration: none;
-      font-size: 14px;
-      font-weight: 500;
-      transition: color 0.15s ease;
-    }
-
-    .nav-links a:hover {
-      color: var(--text);
-    }
-
-    /* Hero */
-    .hero {
+      justify-content: center;
       text-align: center;
-      max-width: 720px;
-      margin: 0 auto 44px;
     }
 
-    .hero-icon {
-      width: 74px;
-      height: 74px;
-      border-radius: 18px;
-      margin: 0 auto 20px;
-      box-shadow: 0 14px 34px rgba(24, 169, 78, 0.30);
-      display: block;
+    .app-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 17px;
+      margin-bottom: 20px;
+      box-shadow: 0 16px 36px rgba(24, 169, 78, 0.28);
     }
 
-    .pill {
+    .badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       padding: 5px 12px;
       border-radius: 999px;
-      background: var(--surface);
+      background: var(--glass);
       border: 1px solid var(--border);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      font-size: 12.5px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      font-size: 12px;
       font-weight: 500;
       color: var(--muted);
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
-    .pill-dot {
-      width: 7px;
-      height: 7px;
+    .badge-dot {
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
       background: var(--accent);
     }
 
     h1 {
-      font-size: clamp(34px, 5.4vw, 52px);
+      font-size: clamp(32px, 5vw, 48px);
       font-weight: 700;
-      letter-spacing: -0.03em;
+      letter-spacing: -0.032em;
       line-height: 1.08;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
     }
 
-    .lead {
-      font-size: clamp(16px, 2.2vw, 18.5px);
+    .subtitle {
+      font-size: clamp(15.5px, 2vw, 18px);
       color: var(--muted);
-      max-width: 580px;
-      margin: 0 auto 28px;
+      max-width: 480px;
+      line-height: 1.5;
+      margin-bottom: 28px;
     }
 
-    .cta-row {
+    .actions {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      margin-bottom: 18px;
+      gap: 10px;
+      margin-bottom: 16px;
     }
 
     .btn {
@@ -180,14 +139,14 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 13px 24px;
+      height: 44px;
+      padding: 0 22px;
       border-radius: 999px;
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 600;
       text-decoration: none;
-      cursor: pointer;
-      transition: transform 0.14s ease, background 0.15s ease, box-shadow 0.15s ease;
       border: 1px solid transparent;
+      transition: transform 0.14s ease, background 0.15s ease, box-shadow 0.15s ease;
     }
 
     .btn:hover {
@@ -202,380 +161,229 @@
 
     .btn-primary:hover {
       background: var(--accent-hover);
-      box-shadow: 0 14px 30px rgba(24, 169, 78, 0.36);
+      box-shadow: 0 14px 30px rgba(24, 169, 78, 0.38);
     }
 
-    .btn-secondary {
-      background: var(--surface);
+    .btn-glass {
+      background: var(--glass);
       color: var(--text);
       border-color: var(--border);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
     }
 
-    .btn-secondary:hover {
-      background: var(--surface-strong);
+    .btn-glass:hover {
+      background: var(--glass-hover);
     }
 
-    .meta-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 8px 16px;
-      font-size: 13px;
+    .meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 36px;
+    }
+
+    .meta a {
+      color: var(--muted);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .meta a:hover {
+      color: var(--text);
+    }
+
+    .preview-shell {
+      width: 100%;
+      max-width: 780px;
+      padding: 10px;
+      border-radius: 24px;
+      background: var(--glass);
+      border: 1px solid var(--rim);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+    }
+
+    .preview-shell img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 15px;
+    }
+
+    details.note {
+      margin-top: 22px;
+      max-width: 560px;
+      font-size: 12.5px;
       color: var(--muted);
     }
 
-    .meta-row span {
+    details.note summary {
+      cursor: pointer;
+      list-style: none;
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      transition: color 0.15s ease;
     }
 
-    /* Hero screenshot frame */
-    .showcase {
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: 26px;
-      padding: 12px;
-      box-shadow: var(--shadow);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      margin-bottom: 56px;
+    details.note summary::-webkit-details-marker {
+      display: none;
     }
 
-    .showcase img {
-      width: 100%;
-      height: auto;
-      display: block;
-      border-radius: 16px;
-    }
-
-    /* Feature cards */
-    .section-title {
-      font-size: 24px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      text-align: center;
-      margin-bottom: 24px;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 18px;
-      margin-bottom: 56px;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px;
-      box-shadow: var(--shadow);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .card h3 {
-      font-size: 17px;
-      font-weight: 650;
-      letter-spacing: -0.015em;
-    }
-
-    .card p {
-      font-size: 14px;
-      color: var(--muted);
-    }
-
-    .card-img {
-      width: 100%;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      display: block;
-      margin-top: auto;
-      background: rgba(0, 0, 0, 0.04);
-    }
-
-    /* Install / Gatekeeper section */
-    .install-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 28px;
-      box-shadow: var(--shadow);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      margin-bottom: 48px;
-    }
-
-    .install-box h2 {
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      margin-bottom: 16px;
-    }
-
-    .steps {
-      list-style: none;
-      display: grid;
-      gap: 14px;
-    }
-
-    .steps li {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      font-size: 14.5px;
-      color: var(--muted);
-    }
-
-    .steps li strong {
+    details.note summary:hover {
       color: var(--text);
     }
 
-    .step-num {
-      flex: 0 0 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: rgba(24, 169, 78, 0.14);
-      color: var(--accent);
-      font-size: 12.5px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-top: 1px;
+    .note-body {
+      margin-top: 10px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      text-align: left;
+      line-height: 1.55;
     }
 
-    .code-row {
-      margin-top: 16px;
+    .cmd {
+      margin-top: 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 11px 14px;
-      border-radius: 12px;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 9px;
       background: rgba(15, 23, 42, 0.06);
-      border: 1px solid var(--border);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 12.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
       overflow-x: auto;
     }
 
     @media (prefers-color-scheme: dark) {
-      .code-row {
+      .cmd {
         background: rgba(0, 0, 0, 0.35);
       }
     }
 
     .copy-btn {
       flex: 0 0 auto;
-      padding: 6px 12px;
-      border-radius: 8px;
+      padding: 4px 9px;
+      border-radius: 6px;
       border: 1px solid var(--border);
-      background: var(--surface-strong);
+      background: var(--glass-hover);
       color: var(--text);
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
     }
 
-    .copy-btn:hover {
-      border-color: var(--accent);
-    }
-
     footer {
+      padding: 20px 24px 28px;
       text-align: center;
-      font-size: 13.5px;
+      font-size: 12.5px;
       color: var(--muted);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 10px 18px;
     }
 
     footer a {
       color: var(--muted);
       text-decoration: none;
+      margin: 0 8px;
     }
 
     footer a:hover {
       color: var(--text);
     }
 
-    @media (max-width: 720px) {
-      .grid {
-        grid-template-columns: 1fr;
+    @media (max-width: 600px) {
+      main {
+        padding-top: 40px;
       }
-      nav {
-        margin-bottom: 36px;
+      .preview-shell {
+        padding: 7px;
+        border-radius: 18px;
       }
-      .install-box {
-        padding: 20px;
+      .preview-shell img {
+        border-radius: 12px;
       }
     }
   </style>
 </head>
 <body>
-  <div class="backdrop" aria-hidden="true"></div>
+  <div class="aura" aria-hidden="true"></div>
 
-  <div class="container">
-    <nav>
-      <a class="brand" href="#">
-        <svg class="brand-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <defs>
-            <linearGradient id="iconGradSmall" x1="0" y1="64" x2="64" y2="0" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#0f2417" />
-              <stop offset="58%" stop-color="#178f42" />
-              <stop offset="100%" stop-color="#21d161" />
-            </linearGradient>
-          </defs>
-          <rect width="64" height="64" rx="16" fill="url(#iconGradSmall)" />
-          <path d="M39 17V39.5C39 43.09 36.09 46 32.5 46C28.91 46 26 43.09 26 39.5C26 35.91 28.91 33 32.5 33C33.8 33 35.01 33.38 36.03 34.04V22.5L47 19.5V25.5L39 27.7V17Z" fill="white" transform="translate(-3, 0)"/>
+  <main>
+    <svg class="app-icon" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="iconGrad" x1="0" y1="128" x2="128" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#0f2417" />
+          <stop offset="58%" stop-color="#178f42" />
+          <stop offset="100%" stop-color="#21d161" />
+        </linearGradient>
+      </defs>
+      <rect width="128" height="128" rx="30" fill="url(#iconGrad)" />
+      <path d="M74 32V79C74 86.73 67.73 93 60 93C52.27 93 46 86.73 46 79C46 71.27 52.27 65 60 65C62.7 65 65.22 65.77 67.36 67.1V43.5L92 36.8V49.2L74 54.1V32Z" fill="white" transform="translate(-4, 0)"/>
+    </svg>
+
+    <div class="badge">
+      <span class="badge-dot"></span>
+      <span id="version-badge">macOS 13+ · Universal</span>
+    </div>
+
+    <h1>Spotify Now Playing</h1>
+    <p class="subtitle">
+      A native macOS menu bar and floating mini-player for Spotify. Lightweight, themed, and zero API setup.
+    </p>
+
+    <div class="actions">
+      <a id="dmg-btn" class="btn btn-primary" href="https://github.com/04christopher/SpotifyMusicMenu/releases/latest">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
         </svg>
-        <span>Spotify Now Playing</span>
+        <span>Download for macOS</span>
       </a>
-      <div class="nav-links">
-        <a href="#features">Features</a>
-        <a href="#install">Install</a>
-        <a href="https://github.com/04christopher/SpotifyMusicMenu" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn btn-glass" href="https://github.com/04christopher/SpotifyMusicMenu" target="_blank" rel="noopener">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/>
+        </svg>
+        <span>GitHub</span>
+      </a>
+    </div>
+
+    <p class="meta">
+      ~2&nbsp;MB · Free &amp; MIT · <a id="zip-link" href="https://github.com/04christopher/SpotifyMusicMenu/releases/latest">Download .zip</a>
+    </p>
+
+    <div class="preview-shell">
+      <img src="https://github.com/user-attachments/assets/ed1cd25b-2db1-4a62-9719-881056d728df" alt="Spotify Now Playing preview on macOS" />
+    </div>
+
+    <details class="note">
+      <summary>Unsigned macOS app — first-time install tip ▾</summary>
+      <div class="note-body">
+        Drag the app into <strong>Applications</strong>. If macOS Gatekeeper warns on first open, allow it in <strong>System Settings → Privacy &amp; Security → Open Anyway</strong>, or run:
+        <div class="cmd">
+          <code id="quarantine-cmd">xattr -dr com.apple.quarantine /Applications/SpotifyNowPlaying.app</code>
+          <button class="copy-btn" id="copy-btn" type="button">Copy</button>
+        </div>
       </div>
-    </nav>
+    </details>
+  </main>
 
-    <header class="hero">
-      <svg class="hero-icon" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <defs>
-          <linearGradient id="iconGrad" x1="0" y1="128" x2="128" y2="0" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#0f2417" />
-            <stop offset="58%" stop-color="#178f42" />
-            <stop offset="100%" stop-color="#21d161" />
-          </linearGradient>
-        </defs>
-        <rect width="128" height="128" rx="30" fill="url(#iconGrad)" />
-        <path d="M74 32V79C74 86.73 67.73 93 60 93C52.27 93 46 86.73 46 79C46 71.27 52.27 65 60 65C62.7 65 65.22 65.77 67.36 67.1V43.5L92 36.8V49.2L74 54.1V32Z" fill="white" transform="translate(-4, 0)"/>
-      </svg>
-
-      <div class="pill">
-        <span class="pill-dot"></span>
-        <span id="version-badge">v1.0.0 · Free &amp; Open Source for macOS</span>
-      </div>
-
-      <h1>See what's playing on Spotify, right where you work.</h1>
-      <p class="lead">
-        A ~2&nbsp;MB native Swift/SwiftUI menu bar utility and draggable floating mini-player with macOS Liquid Glass, live themes, and zero Spotify API setup.
-      </p>
-
-      <div class="cta-row">
-        <a id="dmg-btn" class="btn btn-primary" href="https://github.com/04christopher/SpotifyMusicMenu/releases/latest">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-            <polyline points="7 10 12 15 17 10"/>
-            <line x1="12" y1="15" x2="12" y2="3"/>
-          </svg>
-          <span id="dmg-label">Download for macOS (.dmg)</span>
-        </a>
-        <a id="zip-btn" class="btn btn-secondary" href="https://github.com/04christopher/SpotifyMusicMenu/releases/latest">
-          Download .zip
-        </a>
-        <a class="btn btn-secondary" href="https://github.com/04christopher/SpotifyMusicMenu" target="_blank" rel="noopener">
-          GitHub
-        </a>
-      </div>
-
-      <div class="meta-row">
-        <span>macOS 13+ (Liquid Glass on macOS 26+)</span>
-        <span>·</span>
-        <span>Apple Silicon &amp; Intel</span>
-        <span>·</span>
-        <span>No Spotify API keys</span>
-      </div>
-    </header>
-
-    <section class="showcase" aria-label="App preview">
-      <img src="https://github.com/user-attachments/assets/ed1cd25b-2db1-4a62-9719-881056d728df" alt="Spotify Now Playing running on macOS desktop" loading="eager" />
-    </section>
-
-    <section id="features">
-      <h2 class="section-title">Lightweight, native, and customizable</h2>
-      <div class="grid">
-        <article class="card">
-          <div>
-            <h3>Menu Bar &amp; Control Dropdown</h3>
-            <p>Choose 1-line, 2-line stacked, track-only, or icon-only in your menu bar. Click to scrub, shuffle, repeat, adjust Spotify volume, or copy links.</p>
-          </div>
-          <img class="card-img" src="https://github.com/user-attachments/assets/09bb2555-8a34-477d-bdfb-4638e6918867" alt="Menu bar control dropdown" loading="lazy" />
-        </article>
-
-        <article class="card">
-          <div>
-            <h3>Draggable Floating Mini-Player</h3>
-            <p>Floats across Spaces without stealing window focus, drags from anywhere on the card, remembers its position, and resizes between Compact, Medium, and Large.</p>
-          </div>
-          <img class="card-img" src="https://github.com/user-attachments/assets/8073c042-aa12-4e7d-85d7-e71150c02e07" alt="Floating mini-player widget" loading="lazy" />
-        </article>
-
-        <article class="card">
-          <div>
-            <h3>Liquid Glass &amp; 6 Live Themes</h3>
-            <p>Switch live between Christmas (animated snowfall &amp; twinkling lights), Liquid Glass, Clear Glass, Album Glow, Obsidian, and Spotify Dark.</p>
-          </div>
-          <img class="card-img" src="https://github.com/user-attachments/assets/8d978abc-3d07-4329-a839-0ddb4d30be82" alt="Settings window with theme gallery" loading="lazy" />
-        </article>
-
-        <article class="card">
-          <div>
-            <h3>Opens &amp; Closes with Spotify</h3>
-            <p>Includes a built-in zero-polling watcher that launches the app automatically when Spotify opens and closes it cleanly when Spotify quits.</p>
-          </div>
-          <img class="card-img" src="https://github.com/user-attachments/assets/d31c960a-417f-43b2-8ff7-2fc73d7c29a0" alt="Menu bar now playing indicator" loading="lazy" />
-        </article>
-      </div>
-    </section>
-
-    <section id="install" class="install-box">
-      <h2>Quick Install</h2>
-      <ol class="steps">
-        <li>
-          <span class="step-num">1</span>
-          <span>Download the <strong>.dmg</strong> above, open it, and drag <strong>SpotifyNowPlaying.app</strong> into your <strong>Applications</strong> folder.</span>
-        </li>
-        <li>
-          <span class="step-num">2</span>
-          <span>Because this free indie build isn't Apple-notarized, macOS Gatekeeper may ask you to confirm on first launch — allow it in <strong>System Settings → Privacy &amp; Security → Open Anyway</strong>, or run the command below in Terminal:</span>
-        </li>
-        <li>
-          <span class="step-num">3</span>
-          <span>Click <strong>Allow</strong> when macOS asks permission to control Spotify. That's it — no login or API keys needed.</span>
-        </li>
-      </ol>
-
-      <div class="code-row">
-        <code id="quarantine-cmd">xattr -dr com.apple.quarantine /Applications/SpotifyNowPlaying.app</code>
-        <button class="copy-btn" id="copy-btn" type="button">Copy</button>
-      </div>
-    </section>
-
-    <footer>
-      <span>Made by Christopher Chen</span>
-      <span>·</span>
-      <a href="https://github.com/04christopher/SpotifyMusicMenu" target="_blank" rel="noopener">Source Code</a>
-      <span>·</span>
-      <a href="https://github.com/04christopher/SpotifyMusicMenu/releases" target="_blank" rel="noopener">All Releases</a>
-      <span>·</span>
-      <a href="https://github.com/04christopher/SpotifyMusicMenu/issues" target="_blank" rel="noopener">Suggest a Theme</a>
-      <span>·</span>
-      <span>MIT License</span>
-    </footer>
-  </div>
+  <footer>
+    <a href="https://github.com/04christopher/SpotifyMusicMenu" target="_blank" rel="noopener">GitHub</a>
+    ·
+    <a href="https://github.com/04christopher/SpotifyMusicMenu/releases" target="_blank" rel="noopener">Releases</a>
+    ·
+    <a href="https://github.com/04christopher/SpotifyMusicMenu/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+  </footer>
 
   <script>
-    // Copy quarantine command button
     const copyBtn = document.getElementById('copy-btn');
     const cmdText = document.getElementById('quarantine-cmd').textContent;
     copyBtn.addEventListener('click', async () => {
@@ -586,7 +394,6 @@
       } catch (_) {}
     });
 
-    // Automatically link buttons to the latest GitHub Release .dmg and .zip assets
     fetch('https://api.github.com/repos/04christopher/SpotifyMusicMenu/releases/latest')
       .then((r) => (r.ok ? r.json() : null))
       .then((release) => {
@@ -595,13 +402,13 @@
         const zip = release.assets.find((a) => a.name.endsWith('.zip'));
         if (release.tag_name) {
           document.getElementById('version-badge').textContent =
-            release.tag_name + ' · Free & Open Source for macOS';
+            release.tag_name + ' · macOS 13+ · Universal';
         }
         if (dmg && dmg.browser_download_url) {
           document.getElementById('dmg-btn').href = dmg.browser_download_url;
         }
         if (zip && zip.browser_download_url) {
-          document.getElementById('zip-btn').href = zip.browser_download_url;
+          document.getElementById('zip-link').href = zip.browser_download_url;
         }
       })
       .catch(() => {});
