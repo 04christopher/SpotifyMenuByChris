@@ -526,14 +526,6 @@ private struct ThemePreviewCard: View {
                     Text(theme.displayName)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.primary)
-                    if theme == .christmas {
-                        Text("NEW")
-                            .font(.system(size: 8.5, weight: .bold))
-                            .padding(.horizontal, 4)
-                            .padding(.vertical, 1)
-                            .foregroundStyle(.white)
-                            .background(Color(red: 0.90, green: 0.26, blue: 0.38), in: Capsule())
-                    }
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 2)

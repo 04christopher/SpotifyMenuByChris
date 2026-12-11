@@ -16,7 +16,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
         case .liquidGlass: return "Liquid Glass"
         case .clearGlass: return "Clear Glass"
         case .albumGlow: return "Album Glow"
-        case .obsidian: return "Obsidian"
+        case .obsidian: return "Dark"
         case .spotifyDark: return "Spotify"
         case .christmas: return "Christmas"
         }
