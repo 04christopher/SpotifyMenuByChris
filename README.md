@@ -1,4 +1,4 @@
-# Spotify Menu By Chris (macOS)
+# Spotify Menu by Chris (macOS)
 
 Super lightweight menu bar & floating mini-player for Spotify!
 
@@ -48,21 +48,32 @@ chmod +x build.sh scripts/install_watcher.sh scripts/uninstall_watcher.sh
 ./build.sh --install --enable-watcher --open
 ```
 
-> **Sharing unsigned builds**: Without an Apple Developer ID / notarization, macOS Gatekeeper will warn recipients on first open. They can allow it via **System Settings → Privacy & Security → Open Anyway**, or run:
-> ```bash
-> xattr -dr com.apple.quarantine "/Applications/Spotify Menu By Chris.app"
-> ```
+### First-Time Opening (macOS Gatekeeper)
+
+Because this is a free indie app without a paid Apple Developer certificate, macOS will show *"Apple could not verify 'Spotify Menu by Chris.app'..."* on first launch:
+
+1. Drag **Spotify Menu by Chris.app** into **Applications**, open it, and click **Done** on the popup.
+2. Open **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway**.
+
+Or allow it in one line via Terminal:
+```bash
+xattr -dr com.apple.quarantine "/Applications/Spotify Menu by Chris.app"
+```
 
 ### First-Time macOS Automation Permission
 
 The first time Spotify is running while this app is open, macOS prompts:
-> *"Spotify Menu By Chris" wants access to control "Spotify".*
+> *"Spotify Menu by Chris" wants access to control "Spotify".*
 
 Click **Allow** so it can read track info and control playback. You can update this anytime in **System Settings → Privacy & Security → Automation**.
 
+### Feedback & Theme Requests
+
+Theme suggestions, feature ideas, or bug reports are always welcome — send them directly through the **[Feedback and Requests form](https://04christopher.github.io/SpotifyMenuByChris/#feedback)** or open an issue on GitHub.
+
 ### Uninstalling
 
-If you enabled **Open & close with Spotify**, toggle it off in **Settings…** first (to remove the background LaunchAgent), then drag **Spotify Menu By Chris.app** to the Trash.
+If you enabled **Open & close with Spotify**, toggle it off in **Settings…** first (to remove the background LaunchAgent), then drag **Spotify Menu by Chris.app** to the Trash.
 
 ## License
 

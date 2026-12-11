@@ -39,7 +39,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             )
         )
         let win = NSWindow(contentViewController: hosting)
-        win.title = "Spotify Menu By Chris Settings"
+        win.title = "Spotify Menu by Chris Settings"
         win.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         win.setContentSize(NSSize(width: 510, height: 640))
         win.contentMinSize = NSSize(width: 500, height: 420)

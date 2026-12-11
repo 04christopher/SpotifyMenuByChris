@@ -88,7 +88,7 @@ struct SettingsView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Spotify Menu By Chris")
+                        Text("Spotify Menu by Chris")
                             .font(.system(size: 15, weight: .semibold))
                     }
                     Spacer()

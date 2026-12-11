@@ -343,7 +343,7 @@ struct PopoverPlayerView: View {
             VStack(spacing: 4) {
                 Text("Automation Permission Needed")
                     .font(.system(size: 13.5, weight: .semibold))
-                Text("Allow Spotify Menu By Chris to control Spotify under System Settings → Privacy & Security → Automation.")
+                Text("Allow Spotify Menu by Chris to control Spotify under System Settings → Privacy & Security → Automation.")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

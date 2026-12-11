@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Spotify Menu By Chris</title>
+  <title>Spotify Menu by Chris</title>
   <meta name="description" content="A native macOS menu bar and floating mini-player for Spotify :)" />
-  <meta property="og:title" content="Spotify Menu By Chris" />
+  <meta property="og:title" content="Spotify Menu by Chris" />
   <meta property="og:description" content="A native macOS menu bar and floating mini-player for Spotify :)" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://04christopher.github.io/SpotifyMenuByChris/" />
@@ -921,11 +921,61 @@
       background: rgba(0, 0, 0, 0.65);
     }
 
-    /* Clean, reassuring first-time Open Anyway card */
-    .open-guide {
-      margin-top: 24px;
+    /* Collapsed-by-default sleek drawer tabs below stage */
+    .drawer-stack {
+      margin-top: 22px;
       width: 100%;
-      max-width: 520px;
+      max-width: 540px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    details.drawer {
+      width: 100%;
+      text-align: center;
+    }
+
+    details.drawer summary {
+      list-style: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      font-size: 12.5px;
+      font-weight: 550;
+      color: var(--muted);
+      transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    details.drawer summary::-webkit-details-marker { display: none; }
+
+    details.drawer summary:hover,
+    details.drawer[open] summary {
+      color: var(--text);
+      background: var(--surface-strong);
+    }
+
+    details.drawer summary .chev {
+      display: inline-block;
+      font-size: 10px;
+      transition: transform 0.18s ease;
+    }
+
+    details.drawer[open] summary .chev {
+      transform: rotate(180deg);
+    }
+
+    .drawer-panel {
+      margin-top: 10px;
+      width: 100%;
       padding: 16px 20px;
       border-radius: 20px;
       background: var(--surface);
@@ -937,34 +987,6 @@
       font-size: 13px;
       color: var(--muted);
       line-height: 1.55;
-    }
-
-    .open-guide-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 8px;
-    }
-
-    .open-guide h2 {
-      font-size: 14px;
-      font-weight: 650;
-      letter-spacing: -0.015em;
-      color: var(--text);
-    }
-
-    .open-guide-tag {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(15, 23, 42, 0.06);
-      color: var(--muted);
-    }
-
-    @media (prefers-color-scheme: dark) {
-      .open-guide-tag { background: rgba(255, 255, 255, 0.08); }
     }
 
     .open-steps {
@@ -1004,29 +1026,6 @@
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
-    }
-
-    /* Compact Liquid Glass Feedback & Requests box */
-    .feedback-card {
-      margin-top: 16px;
-      width: 100%;
-      max-width: 520px;
-      padding: 18px 20px;
-      border-radius: 20px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      box-shadow: var(--shadow);
-      text-align: left;
-    }
-
-    .feedback-card h2 {
-      font-size: 14.5px;
-      font-weight: 650;
-      letter-spacing: -0.015em;
-      margin-bottom: 10px;
-      color: var(--text);
     }
 
     .feedback-form {
@@ -1291,7 +1290,7 @@
   <main>
     <div class="badge" id="version-badge">macOS 13+ · Universal · Free</div>
 
-    <h1>Spotify Menu By Chris</h1>
+    <h1>Spotify Menu by Chris</h1>
     <p class="subtitle">A native macOS menu bar and floating mini-player for Spotify :)</p>
 
     <div class="actions">
@@ -1508,50 +1507,53 @@
       </div>
     </section>
 
-    <section class="open-guide" id="install" aria-label="First time opening guide">
-      <div class="open-guide-header">
-        <h2>First time opening?</h2>
-        <span class="open-guide-tag">One-time step</span>
-      </div>
-      <p>
-        Because this is a free indie app without a paid Apple Developer certificate, macOS will say it <em>"could not verify"</em> the app on first launch:
-      </p>
-      <ol class="open-steps">
-        <li>Drag <strong>Spotify Menu By Chris.app</strong> into <strong>Applications</strong>, open it, and click <strong>Done</strong> on the popup.</li>
-        <li>Open <strong>System Settings → Privacy &amp; Security</strong>, scroll down, and click <strong>Open Anyway</strong>.</li>
-      </ol>
-      <p style="font-size: 12px;">Or allow it in one line via Terminal:</p>
-      <div class="cmd">
-        <code id="quarantine-cmd">xattr -dr com.apple.quarantine "/Applications/Spotify Menu By Chris.app"</code>
-        <button class="copy-btn" id="copy-btn" type="button">Copy</button>
-      </div>
-    </section>
-
-    <section class="feedback-card" id="feedback" aria-label="Feedback and Requests">
-      <h2>Feedback and Requests</h2>
-      <form class="feedback-form" id="feedback-form">
-        <input type="hidden" name="access_key" value="e72205bf-5a30-49ea-af57-6fdc55e68562" />
-        <input type="hidden" name="subject" value="Spotify Menu By Chris — Feedback / Request" />
-        <input type="checkbox" name="botcheck" style="display:none;" tabindex="-1" autocomplete="off" />
-
-        <textarea
-          class="feedback-textarea"
-          name="message"
-          placeholder="Theme ideas, feature requests, or bugs…"
-          required
-        ></textarea>
-
-        <div class="feedback-row">
-          <input
-            class="feedback-input"
-            type="text"
-            name="from"
-            placeholder="Your email or handle (optional)"
-          />
-          <button class="feedback-submit" id="feedback-submit" type="submit">Send</button>
+    <div class="drawer-stack">
+      <details class="drawer" id="install">
+        <summary>First time opening? <span class="chev">▾</span></summary>
+        <div class="drawer-panel">
+          <p>
+            Because this is a free indie app without a paid Apple Developer certificate, macOS will say it <em>"could not verify"</em> the app on first launch:
+          </p>
+          <ol class="open-steps">
+            <li>Drag <strong>Spotify Menu by Chris.app</strong> into <strong>Applications</strong>, open it, and click <strong>Done</strong> on the popup.</li>
+            <li>Open <strong>System Settings → Privacy &amp; Security</strong>, scroll down to <strong>Security</strong>, and click <strong>Open Anyway</strong>.</li>
+          </ol>
+          <p style="font-size: 12px;">Or allow it in one line via Terminal:</p>
+          <div class="cmd">
+            <code id="quarantine-cmd">xattr -dr com.apple.quarantine "/Applications/Spotify Menu by Chris.app"</code>
+            <button class="copy-btn" id="copy-btn" type="button">Copy</button>
+          </div>
         </div>
-      </form>
-    </section>
+      </details>
+
+      <details class="drawer" id="feedback">
+        <summary>Feedback and Requests <span class="chev">▾</span></summary>
+        <div class="drawer-panel">
+          <form class="feedback-form" id="feedback-form">
+            <input type="hidden" name="access_key" value="e72205bf-5a30-49ea-af57-6fdc55e68562" />
+            <input type="hidden" name="subject" value="Spotify Menu by Chris — Feedback / Request" />
+            <input type="checkbox" name="botcheck" style="display:none;" tabindex="-1" autocomplete="off" />
+
+            <textarea
+              class="feedback-textarea"
+              name="message"
+              placeholder="Theme suggestions, feature ideas, or bugs…"
+              required
+            ></textarea>
+
+            <div class="feedback-row">
+              <input
+                class="feedback-input"
+                type="text"
+                name="from"
+                placeholder="Your email or handle (optional)"
+              />
+              <button class="feedback-submit" id="feedback-submit" type="submit">Send</button>
+            </div>
+          </form>
+        </div>
+      </details>
+    </div>
   </main>
 
   <footer>
@@ -1597,6 +1599,20 @@
         setTimeout(() => (copyBtn.textContent = 'Copy'), 1500);
       } catch (_) {}
     });
+
+    // Auto-open #feedback or #install drawer when linked directly (e.g. from Settings app)
+    function syncDrawerFromHash() {
+      const id = window.location.hash.replace('#', '');
+      if (id === 'feedback' || id === 'install') {
+        const drawer = document.getElementById(id);
+        if (drawer && drawer.tagName === 'DETAILS') {
+          drawer.open = true;
+          drawer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    }
+    syncDrawerFromHash();
+    window.addEventListener('hashchange', syncDrawerFromHash);
 
     // Web3Forms Feedback & Requests submission
     const feedbackForm = document.getElementById('feedback-form');

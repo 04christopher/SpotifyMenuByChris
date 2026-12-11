@@ -47,7 +47,7 @@ final class WatcherDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        let appsURL = URL(fileURLWithPath: "/Applications/Spotify Menu By Chris.app")
+        let appsURL = URL(fileURLWithPath: "/Applications/Spotify Menu by Chris.app")
         if fm.fileExists(atPath: appsURL.path) {
             return appsURL
         }

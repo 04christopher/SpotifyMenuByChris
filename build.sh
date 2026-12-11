@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_BIN_NAME="SpotifyNowPlaying"
-APP_DISPLAY_NAME="Spotify Menu By Chris"
+APP_DISPLAY_NAME="Spotify Menu by Chris"
 ARTIFACT_NAME="SpotifyMenuByChris"
 WATCHER_NAME="SpotifyWatcher"
 BUILD_DIR="$ROOT_DIR/build"
