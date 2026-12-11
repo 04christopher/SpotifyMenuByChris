@@ -1174,7 +1174,7 @@
 
             <div class="volume-row">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/></svg>
-              <input class="volume-slider" id="volume-slider" type="range" min="0" max="1" step="0.02" value="0.65" aria-label="Volume" />
+              <input class="volume-slider" id="volume-slider" type="range" min="0" max="1" step="0.02" value="0.85" aria-label="Volume" />
               <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
             </div>
 
@@ -1322,6 +1322,7 @@
         title: 'Kyoto',
         artist: 'Phoebe Bridgers',
         album: 'Punisher',
+        matchAlbum: 'punisher',
         duration: 30,
         artworkUrl: null,
         previewUrl: null,
@@ -1334,6 +1335,7 @@
         title: 'Motion Sickness',
         artist: 'Phoebe Bridgers',
         album: 'Stranger in the Alps',
+        matchAlbum: 'stranger in the alps',
         duration: 30,
         artworkUrl: null,
         previewUrl: null,
@@ -1341,48 +1343,12 @@
         glow: 'rgba(116, 156, 204, 0.44)',
         border: 'rgba(116, 156, 204, 0.54)',
         accent: '#7aa2d4'
-      },
-      {
-        title: 'Scott Street',
-        artist: 'Phoebe Bridgers',
-        album: 'Stranger in the Alps',
-        duration: 30,
-        artworkUrl: null,
-        previewUrl: null,
-        grad: 'linear-gradient(135deg, #1e293b, #475569, #94a3b8)',
-        glow: 'rgba(148, 163, 184, 0.40)',
-        border: 'rgba(148, 163, 184, 0.50)',
-        accent: '#94a3b8'
-      },
-      {
-        title: 'I Know The End',
-        artist: 'Phoebe Bridgers',
-        album: 'Punisher',
-        duration: 30,
-        artworkUrl: null,
-        previewUrl: null,
-        grad: 'linear-gradient(135deg, #1e1635, #6c274d, #cf4664)',
-        glow: 'rgba(207, 70, 100, 0.44)',
-        border: 'rgba(207, 70, 100, 0.54)',
-        accent: '#e05371'
-      },
-      {
-        title: 'Moon Song',
-        artist: 'Phoebe Bridgers',
-        album: 'Punisher',
-        duration: 30,
-        artworkUrl: null,
-        previewUrl: null,
-        grad: 'linear-gradient(135deg, #161830, #433878, #8c6bb1)',
-        glow: 'rgba(140, 107, 177, 0.45)',
-        border: 'rgba(140, 107, 177, 0.55)',
-        accent: '#a78bfa'
       }
     ];
 
     const audio = new Audio();
     audio.preload = 'metadata';
-    audio.volume = 0.65;
+    audio.volume = 0.85;
 
     const themeOrder = ['christmas', 'liquidGlass', 'clearGlass', 'albumGlow', 'obsidian', 'spotifyDark'];
     const state = {
@@ -1397,24 +1363,37 @@
       audioReady: false
     };
 
-    // Hydrate real Phoebe Bridgers cover art & 30s audio previews via iTunes JSONP (zero CORS issues)
+    // Hydrate exact studio album versions & crisp 600x600 cover art via iTunes JSONP
     window.__hydratePhoebeTracks = function (payload) {
       if (!payload || !Array.isArray(payload.results)) return;
-      const results = payload.results.filter(
-        (r) => r.artistName && r.artistName.toLowerCase().includes('phoebe bridgers') && r.previewUrl
-      );
+      const studioResults = payload.results.filter((r) => {
+        const artist = (r.artistName || '').trim().toLowerCase();
+        const name = (r.trackName || '').toLowerCase();
+        const album = (r.collectionName || '').toLowerCase();
+        return (
+          artist === 'phoebe bridgers' &&
+          r.previewUrl &&
+          !name.includes('copycat') &&
+          !name.includes('live') &&
+          !name.includes('demo') &&
+          !album.includes('copycat')
+        );
+      });
+
       for (const track of tracks) {
         const lower = track.title.toLowerCase();
         const match =
-          results.find((r) => (r.trackName || '').toLowerCase() === lower) ||
-          results.find((r) => (r.trackName || '').toLowerCase().startsWith(lower));
+          studioResults.find(
+            (r) =>
+              (r.trackName || '').trim().toLowerCase() === lower &&
+              (r.collectionName || '').toLowerCase().includes(track.matchAlbum)
+          ) ||
+          studioResults.find((r) => (r.trackName || '').trim().toLowerCase() === lower);
+
         if (match) {
           track.previewUrl = match.previewUrl;
           if (match.artworkUrl100) {
-            track.artworkUrl = match.artworkUrl100.replace('100x100bb', '300x300bb');
-          }
-          if (match.collectionName) {
-            track.album = match.collectionName.replace(/\s*\(Deluxe.*?\)/i, '');
+            track.artworkUrl = match.artworkUrl100.replace('100x100bb', '600x600bb');
           }
         }
       }
