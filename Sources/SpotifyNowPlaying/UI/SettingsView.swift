@@ -278,49 +278,82 @@ struct SettingsView: View {
 
                 Divider().opacity(0.6)
 
-                // Updates Section
+                // Updates & Feedback Section
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Updates")
+                    Text("Updates & Feedback")
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(.secondary)
 
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Version \(updateChecker.currentVersion)")
-                                .font(.system(size: 12.5, weight: .medium))
-                            Text(updateStatusText)
-                                .font(.system(size: 11))
-                                .foregroundStyle(updateStatusColor)
-                                .lineLimit(1)
-                        }
-
-                        Spacer()
-
-                        if let version = updateChecker.availableVersion {
-                            Button("Download \(version)") {
-                                updateChecker.openDownloadPage()
+                    VStack(spacing: 0) {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Version \(updateChecker.currentVersion)")
+                                    .font(.system(size: 12.5, weight: .medium))
+                                Text(updateStatusText)
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(updateStatusColor)
+                                    .lineLimit(1)
                             }
-                            .buttonStyle(.borderedProminent)
+
+                            Spacer()
+
+                            if let version = updateChecker.availableVersion {
+                                Button("Download \(version)") {
+                                    updateChecker.openDownloadPage()
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .controlSize(.small)
+                            }
+
+                            Button {
+                                updateChecker.checkForUpdates(userInitiated: true)
+                            } label: {
+                                if case .checking = updateChecker.status {
+                                    ProgressView()
+                                        .controlSize(.small)
+                                        .frame(width: 96)
+                                } else {
+                                    Text("Check for Updates")
+                                }
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            .disabled(updateChecker.status == .checking)
+                        }
+                        .padding(.horizontal, 12)
+                        .frame(height: 50)
+
+                        Divider().padding(.leading, 12).opacity(0.5)
+
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Feedback & Requests")
+                                    .font(.system(size: 12.5, weight: .medium))
+                                Text("Suggest a theme, feature, or report a bug")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+
+                            Spacer()
+
+                            Button {
+                                if let url = URL(string: "https://04christopher.github.io/SpotifyMenuByChris/#feedback") {
+                                    NSWorkspace.shared.open(url)
+                                }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Text("Send Feedback")
+                                    Image(systemName: "arrow.up.right")
+                                        .font(.system(size: 9.5, weight: .semibold))
+                                }
+                            }
+                            .buttonStyle(.bordered)
                             .controlSize(.small)
                         }
-
-                        Button {
-                            updateChecker.checkForUpdates(userInitiated: true)
-                        } label: {
-                            if case .checking = updateChecker.status {
-                                ProgressView()
-                                    .controlSize(.small)
-                                    .frame(width: 96)
-                            } else {
-                                Text("Check for Updates")
-                            }
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .disabled(updateChecker.status == .checking)
+                        .padding(.horizontal, 12)
+                        .frame(height: 48)
                     }
-                    .padding(.horizontal, 12)
-                    .frame(height: 50)
                     .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 12, style: .continuous)

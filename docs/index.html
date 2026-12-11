@@ -984,6 +984,98 @@
       cursor: pointer;
     }
 
+    /* Compact Liquid Glass Feedback & Requests box */
+    .feedback-card {
+      margin-top: 28px;
+      width: 100%;
+      max-width: 520px;
+      padding: 18px 20px;
+      border-radius: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: var(--shadow);
+      text-align: left;
+    }
+
+    .feedback-card h2 {
+      font-size: 14.5px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+
+    .feedback-form {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .feedback-input,
+    .feedback-textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: rgba(15, 23, 42, 0.045);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .feedback-input,
+      .feedback-textarea {
+        background: rgba(255, 255, 255, 0.05);
+      }
+    }
+
+    .feedback-input:focus,
+    .feedback-textarea:focus {
+      border-color: var(--muted);
+      background: var(--surface-strong);
+    }
+
+    .feedback-textarea {
+      resize: vertical;
+      min-height: 70px;
+      line-height: 1.45;
+    }
+
+    .feedback-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .feedback-submit {
+      flex: 0 0 auto;
+      height: 36px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: none;
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .feedback-submit:hover { background: var(--btn-hover); transform: translateY(-1px); }
+    .feedback-submit:disabled { opacity: 0.55; cursor: default; transform: none; }
+
+    .feedback-status {
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 16px;
+    }
+
     .toast {
       position: fixed;
       bottom: 22px;
@@ -1404,6 +1496,32 @@
         </div>
       </div>
     </details>
+
+    <section class="feedback-card" id="feedback" aria-label="Feedback and Requests">
+      <h2>Feedback and Requests</h2>
+      <form class="feedback-form" id="feedback-form">
+        <input type="hidden" name="access_key" value="e72205bf-5a30-49ea-af57-6fdc55e68562" />
+        <input type="hidden" name="subject" value="Spotify Menu By Chris — Feedback / Request" />
+        <input type="checkbox" name="botcheck" style="display:none;" tabindex="-1" autocomplete="off" />
+
+        <textarea
+          class="feedback-textarea"
+          name="message"
+          placeholder="Theme ideas, feature requests, or bugs…"
+          required
+        ></textarea>
+
+        <div class="feedback-row">
+          <input
+            class="feedback-input"
+            type="text"
+            name="from"
+            placeholder="Your email or handle (optional)"
+          />
+          <button class="feedback-submit" id="feedback-submit" type="submit">Send</button>
+        </div>
+      </form>
+    </section>
   </main>
 
   <footer>
@@ -1448,6 +1566,33 @@
         copyBtn.textContent = 'Copied!';
         setTimeout(() => (copyBtn.textContent = 'Copy'), 1500);
       } catch (_) {}
+    });
+
+    // Web3Forms Feedback & Requests submission
+    const feedbackForm = document.getElementById('feedback-form');
+    const feedbackSubmit = document.getElementById('feedback-submit');
+    feedbackForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      feedbackSubmit.disabled = true;
+      feedbackSubmit.textContent = 'Sending…';
+      try {
+        const res = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          body: new FormData(feedbackForm)
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          feedbackForm.reset();
+          showToast('Thanks! Feedback sent :)');
+        } else {
+          showToast('Could not send right now — please try again.');
+        }
+      } catch (_) {
+        showToast('Network error — please try again.');
+      } finally {
+        feedbackSubmit.disabled = false;
+        feedbackSubmit.textContent = 'Send';
+      }
     });
 
     // Live clock in fake menu bar
