@@ -603,7 +603,7 @@ private struct ThemePreviewCard: View {
                 )
             case .christmas:
                 ChristmasBackgroundView(cornerRadius: 10)
-                ChristmasDecorOverlay(flakeCount: 14, bulbCount: 7, cornerRadius: 10, compact: true)
+                ChristmasDecorOverlay(flakeCount: 12, bulbCount: 7, cornerRadius: 10, compact: true, isAnimated: false)
             }
 
             HStack(spacing: 6) {

@@ -8,8 +8,14 @@ private final class DropdownPanel: NSPanel {
 }
 
 @MainActor
+final class PanelVisibilityState: ObservableObject {
+    @Published var isVisible: Bool = false
+}
+
+@MainActor
 final class MenuBarPanelController: NSObject {
     private let panel: DropdownPanel
+    private let visibilityState = PanelVisibilityState()
     private let hostingView: NSHostingView<PopoverPlayerView>
     private weak var controller: SpotifyController?
     private var cancellables = Set<AnyCancellable>()
@@ -42,6 +48,7 @@ final class MenuBarPanelController: NSObject {
         let rootView = PopoverPlayerView(
             controller: controller,
             updateChecker: updateChecker,
+            visibilityState: visibilityState,
             onOpenSettings: onOpenSettings,
             onQuit: onQuit
         )
@@ -149,7 +156,8 @@ final class MenuBarPanelController: NSObject {
     }
 
     func show() {
-        controller?.refreshNow()
+        visibilityState.isVisible = true
+        controller?.setDropdownVisible(true)
         applyThemeAppearance()
         anchoredX = nil
         layoutBelowMenuBar(recomputeAnchor: true)
@@ -169,6 +177,8 @@ final class MenuBarPanelController: NSObject {
     func close() {
         removeDismissMonitors()
         anchoredX = nil
+        visibilityState.isVisible = false
+        controller?.setDropdownVisible(false)
         guard panel.isVisible else { return }
 
         NSAnimationContext.runAnimationGroup({ ctx in

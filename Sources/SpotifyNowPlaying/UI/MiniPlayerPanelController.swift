@@ -54,6 +54,7 @@ private final class FirstMouseHostingView<Content: View>: NSHostingView<Content>
 @MainActor
 final class MiniPlayerHoverState: ObservableObject {
     @Published var isHovered: Bool = false
+    @Published var isVisible: Bool = false
 }
 
 @MainActor
@@ -203,6 +204,7 @@ final class MiniPlayerPanelController: NSObject, NSWindowDelegate {
     }
 
     func setVisible(_ visible: Bool) {
+        hoverState.isVisible = visible
         if visible {
             if !panel.isVisible {
                 panel.alphaValue = 0

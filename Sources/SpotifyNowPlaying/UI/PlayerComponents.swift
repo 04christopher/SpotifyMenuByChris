@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 import SwiftUI
 
 struct ArtworkView: View {
@@ -54,41 +55,121 @@ struct ArtworkView: View {
     }
 }
 
+/// GPU-animated 3-bar equalizer using native Core Animation (`CALayer` + `CAKeyframeAnimation`).
+/// Zero SwiftUI `TimelineView` / main-thread layout wakeups while music is playing.
 struct AnimatedEqualizer: View {
     let isPlaying: Bool
     var color: Color = Color(red: 0.11, green: 0.84, blue: 0.38)
     var barWidth: CGFloat = 2.5
     var maxHeight: CGFloat = 11
 
-    @State private var phase: Bool = false
-
     var body: some View {
-        HStack(alignment: .bottom, spacing: 1.8) {
-            bar(minScale: 0.32, maxScale: 0.95, duration: 0.42)
-            bar(minScale: 0.48, maxScale: 1.0, duration: 0.34)
-            bar(minScale: 0.25, maxScale: 0.85, duration: 0.48)
-        }
-        .frame(width: barWidth * 3 + 3.6, height: maxHeight, alignment: .bottom)
-        .onAppear {
-            phase = isPlaying
-        }
-        .onChange(of: isPlaying) { playing in
-            phase = playing
+        EqualizerLayerView(
+            isPlaying: isPlaying,
+            color: NSColor(color),
+            barWidth: barWidth,
+            maxHeight: maxHeight
+        )
+        .frame(width: barWidth * 3 + 3.6, height: maxHeight)
+        .allowsHitTesting(false)
+    }
+}
+
+private struct EqualizerLayerView: NSViewRepresentable {
+    let isPlaying: Bool
+    let color: NSColor
+    let barWidth: CGFloat
+    let maxHeight: CGFloat
+
+    func makeNSView(context: Context) -> EqualizerNSView {
+        let view = EqualizerNSView()
+        view.configure(isPlaying: isPlaying, color: color, barWidth: barWidth, maxHeight: maxHeight)
+        return view
+    }
+
+    func updateNSView(_ nsView: EqualizerNSView, context: Context) {
+        nsView.configure(isPlaying: isPlaying, color: color, barWidth: barWidth, maxHeight: maxHeight)
+    }
+}
+
+private final class EqualizerNSView: NSView {
+    private let bars: [CALayer] = [CALayer(), CALayer(), CALayer()]
+    private var isPlayingState: Bool = false
+    private var hasConfigured: Bool = false
+    private var lastBarWidth: CGFloat = 0
+    private var lastMaxHeight: CGFloat = 0
+
+    override var isFlipped: Bool { true }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        nil
+    }
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.clear.cgColor
+        for bar in bars {
+            bar.anchorPoint = CGPoint(x: 0.5, y: 1.0)
+            bar.contentsScale = 2.0
+            layer?.addSublayer(bar)
         }
     }
 
-    private func bar(minScale: CGFloat, maxScale: CGFloat, duration: Double) -> some View {
-        let scale: CGFloat = isPlaying ? (phase ? maxScale : minScale) : 0.32
-        return Capsule()
-            .fill(color)
-            .frame(width: barWidth, height: maxHeight)
-            .scaleEffect(x: 1.0, y: scale, anchor: .bottom)
-            .animation(
-                isPlaying
-                    ? .easeInOut(duration: duration).repeatForever(autoreverses: true)
-                    : .easeOut(duration: 0.2),
-                value: phase
-            )
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func configure(isPlaying: Bool, color: NSColor, barWidth: CGFloat, maxHeight: CGFloat) {
+        let geometryChanged = !hasConfigured || abs(lastBarWidth - barWidth) > 0.05 || abs(lastMaxHeight - maxHeight) > 0.05
+        let playingChanged = !hasConfigured || isPlayingState != isPlaying
+
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+
+        let cgColor = color.cgColor
+        for (i, bar) in bars.enumerated() {
+            bar.backgroundColor = cgColor
+            if geometryChanged {
+                let x = CGFloat(i) * (barWidth + 1.8) + barWidth * 0.5
+                bar.bounds = CGRect(x: 0, y: 0, width: barWidth, height: maxHeight)
+                bar.position = CGPoint(x: x, y: maxHeight)
+                bar.cornerRadius = barWidth * 0.5
+            }
+        }
+
+        if playingChanged {
+            let durations: [CFTimeInterval] = [0.84, 0.98, 0.74]
+            let sequences: [[CGFloat]] = [
+                [0.34, 0.92, 0.48, 0.80, 0.34],
+                [0.86, 0.40, 1.00, 0.52, 0.86],
+                [0.46, 0.82, 0.28, 0.90, 0.46]
+            ]
+
+            for (i, bar) in bars.enumerated() {
+                if isPlaying {
+                    bar.transform = CATransform3DIdentity
+                    let anim = CAKeyframeAnimation(keyPath: "transform.scale.y")
+                    anim.values = sequences[i]
+                    anim.duration = durations[i]
+                    anim.repeatCount = .infinity
+                    anim.calculationMode = .linear
+                    anim.isRemovedOnCompletion = false
+                    bar.add(anim, forKey: "eqBounce")
+                } else {
+                    bar.removeAnimation(forKey: "eqBounce")
+                    bar.transform = CATransform3DMakeScale(1.0, 0.32, 1.0)
+                }
+            }
+        }
+
+        CATransaction.commit()
+
+        lastBarWidth = barWidth
+        lastMaxHeight = maxHeight
+        isPlayingState = isPlaying
+        hasConfigured = true
     }
 }
 

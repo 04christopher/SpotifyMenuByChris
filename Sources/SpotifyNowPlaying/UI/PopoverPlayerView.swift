@@ -4,6 +4,7 @@ import SwiftUI
 struct PopoverPlayerView: View {
     @ObservedObject var controller: SpotifyController
     @ObservedObject var updateChecker: UpdateChecker
+    @ObservedObject var visibilityState: PanelVisibilityState
     var onOpenSettings: () -> Void
     var onQuit: () -> Void
 
@@ -17,7 +18,8 @@ struct PopoverPlayerView: View {
                 theme: theme,
                 albumAccent: controller.accentColor,
                 hasTrack: controller.isSpotifyRunning && controller.currentTrack != nil,
-                style: .dropdown
+                style: .dropdown,
+                isAnimated: visibilityState.isVisible
             )
             .ignoresSafeArea()
 
@@ -66,7 +68,7 @@ struct PopoverPlayerView: View {
                 ZStack {
                     if controller.isSpotifyRunning && controller.isPlaying {
                         AnimatedEqualizer(
-                            isPlaying: true,
+                            isPlaying: visibilityState.isVisible,
                             color: Color(red: 0.11, green: 0.84, blue: 0.38),
                             barWidth: 2.2,
                             maxHeight: 10

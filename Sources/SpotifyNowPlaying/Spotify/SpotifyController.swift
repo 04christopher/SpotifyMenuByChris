@@ -3,6 +3,82 @@ import Combine
 import Foundation
 import SwiftUI
 
+/// Executes pre-compiled AppleScripts in-process on a dedicated serial queue,
+/// avoiding spawning `/usr/bin/osascript` subprocesses.
+private final class AppleScriptExecutor: @unchecked Sendable {
+    private let queue = DispatchQueue(label: "com.chris.spotify-now-playing.applescript", qos: .utility)
+    private var compiledFetchScript: NSAppleScript?
+    private let fetchSource: String
+
+    init(fetchSource: String) {
+        self.fetchSource = fetchSource
+    }
+
+    func runFetch() async -> Result<String, ScriptRunError> {
+        await withCheckedContinuation { continuation in
+            queue.async { [weak self] in
+                guard let self else {
+                    continuation.resume(returning: .failure(.failed("Executor released")))
+                    return
+                }
+                if self.compiledFetchScript == nil {
+                    let script = NSAppleScript(source: self.fetchSource)
+                    var compileErr: NSDictionary?
+                    script?.compileAndReturnError(&compileErr)
+                    self.compiledFetchScript = script
+                }
+                guard let script = self.compiledFetchScript else {
+                    continuation.resume(returning: .failure(.failed("Failed to compile script")))
+                    return
+                }
+                var errorDict: NSDictionary?
+                let descriptor = script.executeAndReturnError(&errorDict)
+                if let errorDict {
+                    let msg = Self.formatError(errorDict)
+                    continuation.resume(returning: .failure(.failed(msg)))
+                } else {
+                    continuation.resume(returning: .success(descriptor.stringValue ?? ""))
+                }
+            }
+        }
+    }
+
+    func runCommand(_ source: String) async -> Result<String, ScriptRunError> {
+        await withCheckedContinuation { continuation in
+            queue.async {
+                guard let script = NSAppleScript(source: source) else {
+                    continuation.resume(returning: .failure(.failed("Invalid script")))
+                    return
+                }
+                var errorDict: NSDictionary?
+                let descriptor = script.executeAndReturnError(&errorDict)
+                if let errorDict {
+                    continuation.resume(returning: .failure(.failed(Self.formatError(errorDict))))
+                } else {
+                    continuation.resume(returning: .success(descriptor.stringValue ?? ""))
+                }
+            }
+        }
+    }
+
+    private static func formatError(_ dict: NSDictionary) -> String {
+        let num = dict[NSAppleScript.errorNumber] as? Int ?? 0
+        let msg = dict[NSAppleScript.errorMessage] as? String ?? "AppleScript error"
+        return "(\(num)) \(msg)"
+    }
+}
+
+enum ScriptRunError: Error {
+    case failed(String)
+
+    var isPermissionDenied: Bool {
+        switch self {
+        case .failed(let msg):
+            return msg.contains("-1743") || msg.localizedCaseInsensitiveContains("not authorized")
+        }
+    }
+}
+
 @MainActor
 final class SpotifyController: ObservableObject {
     nonisolated static let spotifyBundleID = "com.spotify.client"
@@ -55,6 +131,7 @@ final class SpotifyController: ObservableObject {
     @Published var isMiniPlayerVisible: Bool {
         didSet {
             UserDefaults.standard.set(isMiniPlayerVisible, forKey: Keys.isMiniPlayerVisible)
+            updateTimersForCurrentActivity()
         }
     }
 
@@ -76,6 +153,8 @@ final class SpotifyController: ObservableObject {
     var isSeeking: Bool = false
     var isAdjustingVolume: Bool = false
 
+    private var isDropdownVisible: Bool = false
+
     private enum Keys {
         static let legacyShowTrackInMenuBar = "showTrackInMenuBar"
         static let menuBarStyle = "menuBarStyle"
@@ -88,6 +167,7 @@ final class SpotifyController: ObservableObject {
         static let theme = "appTheme"
     }
 
+    private let scriptExecutor = AppleScriptExecutor(fetchSource: SpotifyController.fetchStateScript)
     private let artworkCache = NSCache<NSString, NSImage>()
     private var lastArtworkURL: String = ""
     private var artworkTask: Task<Void, Never>?
@@ -161,7 +241,6 @@ final class SpotifyController: ObservableObject {
 
         artworkCache.countLimit = 40
         setupObservers()
-        startTimers()
         refreshNow()
     }
 
@@ -176,7 +255,15 @@ final class SpotifyController: ObservableObject {
         }
     }
 
-    // MARK: - Observers & Timers
+    func setDropdownVisible(_ visible: Bool) {
+        isDropdownVisible = visible
+        updateTimersForCurrentActivity()
+        if visible {
+            refreshNow()
+        }
+    }
+
+    // MARK: - Observers & Demand-Driven Timers
 
     private func setupObservers() {
         let playbackObs = DistributedNotificationCenter.default().addObserver(
@@ -199,7 +286,6 @@ final class SpotifyController: ObservableObject {
                   app.bundleIdentifier == Self.spotifyBundleID else { return }
             Task { @MainActor in
                 self?.isSpotifyRunning = true
-                // Give Spotify a moment to finish initializing its AppleScript bridge
                 try? await Task.sleep(nanoseconds: 1_200_000_000)
                 self?.refreshNow()
             }
@@ -223,26 +309,49 @@ final class SpotifyController: ObservableObject {
         observers.append(termObs)
     }
 
-    private func startTimers() {
-        // Lightweight smooth progress tick every 0.5s while playing
-        progressTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                guard let self, self.isPlaying, !self.isSeeking, let track = self.currentTrack else { return }
-                let next = self.playerPosition + 0.5
-                self.playerPosition = min(next, track.duration)
+    /// Only runs timers when actually needed:
+    /// - `progressTimer` (1.0s): only while playing AND at least one UI surface showing progress is visible.
+    /// - `pollTimer` (15.0s): gentle drift-sync only while playing (DistributedNotificationCenter handles instant events).
+    private func updateTimersForCurrentActivity() {
+        let needsProgress = isSpotifyRunning && isPlaying && (isMiniPlayerVisible || isDropdownVisible)
+        let needsDriftSync = isSpotifyRunning && isPlaying
+
+        if needsProgress {
+            if progressTimer == nil {
+                let timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+                    Task { @MainActor in
+                        guard let self, self.isPlaying, !self.isSeeking, let track = self.currentTrack else { return }
+                        let next = min(self.playerPosition + 1.0, track.duration)
+                        if next != self.playerPosition {
+                            self.playerPosition = next
+                        }
+                    }
+                }
+                timer.tolerance = 0.25
+                progressTimer = timer
             }
+        } else {
+            progressTimer?.invalidate()
+            progressTimer = nil
         }
 
-        // Sync with Spotify every 2.0s while running
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                self?.refreshNow()
+        if needsDriftSync {
+            if pollTimer == nil {
+                let timer = Timer.scheduledTimer(withTimeInterval: 15.0, repeats: true) { [weak self] _ in
+                    Task { @MainActor in
+                        self?.refreshNow()
+                    }
+                }
+                timer.tolerance = 2.0
+                pollTimer = timer
             }
+        } else {
+            pollTimer?.invalidate()
+            pollTimer = nil
         }
     }
 
     private func handleSpotifyNotification(_ notification: Notification) {
-        // Ignore stale notifications arriving while a local toggle command is still executing
         guard Date() >= pendingMutationUntil else { return }
 
         guard let info = notification.userInfo else {
@@ -251,46 +360,50 @@ final class SpotifyController: ObservableObject {
         }
 
         if let stateStr = info["Player State"] as? String {
+            let newState: PlaybackState
             switch stateStr.lowercased() {
-            case "playing":
-                playbackState = .playing
-            case "paused":
-                playbackState = .paused
-            case "stopped":
-                playbackState = .stopped
-            default:
-                break
+            case "playing": newState = .playing
+            case "paused": newState = .paused
+            case "stopped": newState = .stopped
+            default: newState = playbackState
+            }
+            if playbackState != newState {
+                playbackState = newState
             }
         }
 
         if let pos = info["Playback Position"] as? Double, !isSeeking {
-            playerPosition = max(0, pos)
+            let clamped = max(0, pos)
+            if abs(playerPosition - clamped) > 0.2 {
+                playerPosition = clamped
+            }
         }
 
-        // Immediately refresh full metadata (including artwork URL & volume)
+        updateTimersForCurrentActivity()
         refreshNow()
     }
 
-    // MARK: - Polling
+    // MARK: - Polling (In-Process Compiled AppleScript)
 
     private func checkSpotifyRunning() -> Bool {
         !NSRunningApplication.runningApplications(withBundleIdentifier: Self.spotifyBundleID).isEmpty
     }
 
     private func clearStateBecauseNotRunning() {
-        isSpotifyRunning = false
-        playbackState = .stopped
-        currentTrack = nil
-        playerPosition = 0
-        isShuffling = false
-        shufflingEnabled = false
-        isRepeating = false
-        repeatingEnabled = false
-        artworkImage = nil
+        if isSpotifyRunning { isSpotifyRunning = false }
+        if playbackState != .stopped { playbackState = .stopped }
+        if currentTrack != nil { currentTrack = nil }
+        if playerPosition != 0 { playerPosition = 0 }
+        if isShuffling { isShuffling = false }
+        if shufflingEnabled { shufflingEnabled = false }
+        if isRepeating { isRepeating = false }
+        if repeatingEnabled { repeatingEnabled = false }
+        if artworkImage != nil { artworkImage = nil }
         lastArtworkURL = ""
         accentNSColor = NSColor(srgbRed: 0.11, green: 0.73, blue: 0.33, alpha: 1.0)
         accentColor = Color(red: 0.11, green: 0.73, blue: 0.33)
-        permissionDenied = false
+        if permissionDenied { permissionDenied = false }
+        updateTimersForCurrentActivity()
     }
 
     func refreshNow(force: Bool = false) {
@@ -302,7 +415,9 @@ final class SpotifyController: ObservableObject {
             return
         }
 
-        isSpotifyRunning = true
+        if !isSpotifyRunning {
+            isSpotifyRunning = true
+        }
         if !force && Date() < pendingMutationUntil {
             return
         }
@@ -312,15 +427,15 @@ final class SpotifyController: ObservableObject {
 
         Task {
             defer { isPolling = false }
-            let result = await runAppleScript(Self.fetchStateScript)
-            // Discard stale poll results if the user mutated state while this poll was in flight
+            let result = await scriptExecutor.runFetch()
             guard generation == mutationGeneration else { return }
             switch result {
             case .success(let output):
-                permissionDenied = false
+                if permissionDenied { permissionDenied = false }
                 parsePollOutput(output)
+                updateTimersForCurrentActivity()
             case .failure(let error):
-                if error.isPermissionDenied {
+                if error.isPermissionDenied && !permissionDenied {
                     permissionDenied = true
                 }
             }
@@ -335,20 +450,20 @@ final class SpotifyController: ObservableObject {
         guard parts.count >= 2 else { return }
 
         let stateStr = parts[0].lowercased()
+        let newState: PlaybackState
         switch stateStr {
-        case "playing":
-            playbackState = .playing
-        case "paused":
-            playbackState = .paused
-        case "stopped":
-            playbackState = .stopped
-        default:
-            playbackState = .unknown
+        case "playing": newState = .playing
+        case "paused": newState = .paused
+        case "stopped": newState = .stopped
+        default: newState = .unknown
+        }
+        if playbackState != newState {
+            playbackState = newState
         }
 
         if parts.count >= 9 {
-            let pos = parseLocaleDouble(parts[1])
-            let vol = parseLocaleDouble(parts[2])
+            let pos = max(0, parseLocaleDouble(parts[1]))
+            let vol = min(100, max(0, parseLocaleDouble(parts[2])))
             let trackID = parts[3]
             let name = parts[4]
             let artist = parts[5]
@@ -356,23 +471,28 @@ final class SpotifyController: ObservableObject {
             let artworkURL = parts[7]
             let durationMs = parseLocaleDouble(parts[8])
             let spotifyURL = parts.count >= 10 ? parts[9] : trackID
+
             if parts.count >= 14 {
-                isShuffling = parts[10].lowercased() == "true"
-                shufflingEnabled = parts[11].lowercased() != "false"
-                isRepeating = parts[12].lowercased() == "true"
-                repeatingEnabled = parts[13].lowercased() != "false"
+                let shuf = parts[10].lowercased() == "true"
+                let shufEn = parts[11].lowercased() != "false"
+                let rep = parts[12].lowercased() == "true"
+                let repEn = parts[13].lowercased() != "false"
+                if isShuffling != shuf { isShuffling = shuf }
+                if shufflingEnabled != shufEn { shufflingEnabled = shufEn }
+                if isRepeating != rep { isRepeating = rep }
+                if repeatingEnabled != repEn { repeatingEnabled = repEn }
             }
 
-            if !isSeeking {
-                playerPosition = max(0, pos)
+            if !isSeeking && abs(playerPosition - pos) > 0.35 {
+                playerPosition = pos
             }
-            if !isAdjustingVolume {
-                volume = min(100, max(0, vol))
+            if !isAdjustingVolume && abs(volume - vol) > 0.5 {
+                volume = vol
             }
 
             if name.isEmpty && artist.isEmpty {
-                currentTrack = nil
-                artworkImage = nil
+                if currentTrack != nil { currentTrack = nil }
+                if artworkImage != nil { artworkImage = nil }
                 lastArtworkURL = ""
             } else {
                 let track = SpotifyTrack(
@@ -449,6 +569,7 @@ final class SpotifyController: ObservableObject {
             return
         }
         playbackState = (playbackState == .playing) ? .paused : .playing
+        updateTimersForCurrentActivity()
         sendCommand(#"tell application "Spotify" to playpause"#)
     }
 
@@ -459,7 +580,6 @@ final class SpotifyController: ObservableObject {
 
     func previousTrack() {
         guard checkSpotifyRunning() else { return }
-        // If past 4 seconds, Spotify's previous track restarts the track; double tap goes back
         sendCommand(#"tell application "Spotify" to previous track"#)
     }
 
@@ -529,7 +649,7 @@ final class SpotifyController: ObservableObject {
         pendingMutationUntil = Date().addingTimeInterval(0.6)
 
         Task {
-            let result = await runAppleScript(script)
+            let result = await scriptExecutor.runCommand(script)
             if case .failure(let error) = result, error.isPermissionDenied {
                 permissionDenied = true
                 return
@@ -538,52 +658,6 @@ final class SpotifyController: ObservableObject {
             guard expectedGeneration == mutationGeneration else { return }
             pendingMutationUntil = .distantPast
             refreshNow(force: true)
-        }
-    }
-
-    // MARK: - AppleScript Runner
-
-    private enum ScriptError: Error {
-        case failed(String)
-
-        var isPermissionDenied: Bool {
-            switch self {
-            case .failed(let msg):
-                return msg.contains("-1743") || msg.localizedCaseInsensitiveContains("not authorized")
-            }
-        }
-    }
-
-    private nonisolated func runAppleScript(_ source: String) async -> Result<String, ScriptError> {
-        await withCheckedContinuation { continuation in
-            DispatchQueue.global(qos: .userInitiated).async {
-                let process = Process()
-                process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-                process.arguments = ["-e", source]
-
-                let outPipe = Pipe()
-                let errPipe = Pipe()
-                process.standardOutput = outPipe
-                process.standardError = errPipe
-
-                do {
-                    try process.run()
-                    process.waitUntilExit()
-
-                    let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
-                    let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
-                    let stdout = String(data: outData, encoding: .utf8) ?? ""
-                    let stderr = String(data: errData, encoding: .utf8) ?? ""
-
-                    if process.terminationStatus == 0 {
-                        continuation.resume(returning: .success(stdout))
-                    } else {
-                        continuation.resume(returning: .failure(.failed(stderr)))
-                    }
-                } catch {
-                    continuation.resume(returning: .failure(.failed(error.localizedDescription)))
-                }
-            }
         }
     }
 

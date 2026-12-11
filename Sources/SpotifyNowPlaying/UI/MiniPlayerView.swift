@@ -41,7 +41,8 @@ struct MiniPlayerView: View {
                 albumAccent: controller.accentColor,
                 hasTrack: controller.currentTrack != nil,
                 style: .miniPlayer,
-                christmasBulbCount: sizeSpec.christmasBulbCount
+                christmasBulbCount: sizeSpec.christmasBulbCount,
+                isAnimated: hoverState.isVisible
             )
 
             // Native drag handle covering the card background and non-interactive text areas
@@ -59,7 +60,7 @@ struct MiniPlayerView: View {
                     )
 
                     AnimatedEqualizer(
-                        isPlaying: controller.isSpotifyRunning && controller.isPlaying,
+                        isPlaying: hoverState.isVisible && controller.isSpotifyRunning && controller.isPlaying,
                         color: activeControlColor,
                         barWidth: sizeSpec == .compact ? 1.8 : 2.0,
                         maxHeight: sizeSpec == .compact ? 8 : 9
