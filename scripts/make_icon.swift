@@ -33,8 +33,8 @@ func renderIcon(pixelSize: Int) -> Data? {
         return nil
     }
 
-    // macOS icon inset + squircle-like rounded rect
-    let inset = size * 0.08
+    // Standard macOS app icon squircle inset
+    let inset = size * 0.085
     let rect = CGRect(x: inset, y: inset, width: size - inset * 2, height: size - inset * 2)
     let cornerRadius = rect.width * 0.225
     let path = CGPath(roundedRect: rect, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil)
@@ -43,58 +43,118 @@ func renderIcon(pixelSize: Int) -> Data? {
     ctx.addPath(path)
     ctx.clip()
 
-    // Rich dark-emerald to Spotify-green gradient
-    let colors = [
-        CGColor(red: 0.06, green: 0.14, blue: 0.09, alpha: 1.0),
-        CGColor(red: 0.09, green: 0.56, blue: 0.26, alpha: 1.0),
-        CGColor(red: 0.13, green: 0.82, blue: 0.38, alpha: 1.0)
+    // Refined obsidian-slate Liquid Glass backdrop (clean, modern, non-generic)
+    let bgColors = [
+        CGColor(red: 0.07, green: 0.08, blue: 0.12, alpha: 1.0),
+        CGColor(red: 0.12, green: 0.14, blue: 0.21, alpha: 1.0),
+        CGColor(red: 0.17, green: 0.19, blue: 0.28, alpha: 1.0)
     ] as CFArray
-    let locations: [CGFloat] = [0.0, 0.58, 1.0]
-    if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: locations) {
+    if let bgGrad = CGGradient(
+        colorsSpace: CGColorSpaceCreateDeviceRGB(),
+        colors: bgColors,
+        locations: [0.0, 0.55, 1.0]
+    ) {
         ctx.drawLinearGradient(
-            gradient,
+            bgGrad,
             start: CGPoint(x: rect.minX, y: rect.minY),
             end: CGPoint(x: rect.maxX, y: rect.maxY),
             options: []
         )
     }
 
-    // Subtle top highlight
-    let highlightRect = CGRect(x: rect.minX, y: rect.midY, width: rect.width, height: rect.height * 0.5)
+    // Subtle soft atmospheric glass glow in upper-left
+    if let glow = CGGradient(
+        colorsSpace: CGColorSpaceCreateDeviceRGB(),
+        colors: [
+            CGColor(red: 0.62, green: 0.78, blue: 1.0, alpha: 0.22),
+            CGColor(red: 0.85, green: 0.70, blue: 1.0, alpha: 0.08),
+            CGColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.0)
+        ] as CFArray,
+        locations: [0.0, 0.48, 1.0]
+    ) {
+        ctx.drawRadialGradient(
+            glow,
+            startCenter: CGPoint(x: rect.minX + rect.width * 0.22, y: rect.maxY - rect.height * 0.18),
+            startRadius: 0,
+            endCenter: CGPoint(x: rect.minX + rect.width * 0.22, y: rect.maxY - rect.height * 0.18),
+            endRadius: rect.width * 0.75,
+            options: []
+        )
+    }
+
+    // Top specular glass highlight
     if let hi = CGGradient(
         colorsSpace: CGColorSpaceCreateDeviceRGB(),
-        colors: [CGColor(red: 1, green: 1, blue: 1, alpha: 0.16), CGColor(red: 1, green: 1, blue: 1, alpha: 0.0)] as CFArray,
+        colors: [
+            CGColor(red: 1, green: 1, blue: 1, alpha: 0.16),
+            CGColor(red: 1, green: 1, blue: 1, alpha: 0.0)
+        ] as CFArray,
         locations: [0.0, 1.0]
     ) {
         ctx.drawLinearGradient(
             hi,
-            start: CGPoint(x: highlightRect.midX, y: highlightRect.maxY),
-            end: CGPoint(x: highlightRect.midX, y: highlightRect.minY),
+            start: CGPoint(x: rect.midX, y: rect.maxY),
+            end: CGPoint(x: rect.midX, y: rect.midY),
             options: []
         )
     }
     ctx.restoreGState()
 
-    // Draw crisp SF Symbol music.note centered
-    let symConfig = NSImage.SymbolConfiguration(pointSize: size * 0.44, weight: .bold)
-    if let symbol = NSImage(systemSymbolName: "music.note", accessibilityDescription: nil)?
-        .withSymbolConfiguration(symConfig) {
-        let tinted = NSImage(size: symbol.size)
+    // Crisp subtle glass rim stroke
+    ctx.saveGState()
+    ctx.addPath(path)
+    ctx.setStrokeColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.20))
+    ctx.setLineWidth(max(1.0, size * 0.012))
+    ctx.strokePath()
+    ctx.restoreGState()
+
+    // Foreground emblem: simple music symbol followed by a bold rounded "C"
+    let symPointSize = rect.width * 0.36
+    let symConfig = NSImage.SymbolConfiguration(pointSize: symPointSize, weight: .semibold)
+    let rawSymbol = NSImage(systemSymbolName: "music.note", accessibilityDescription: nil)?
+        .withSymbolConfiguration(symConfig)
+
+    let baseFont = NSFont.systemFont(ofSize: rect.width * 0.42, weight: .bold)
+    let roundedDesc = baseFont.fontDescriptor.withDesign(.rounded) ?? baseFont.fontDescriptor
+    let cFont = NSFont(descriptor: roundedDesc, size: rect.width * 0.42) ?? baseFont
+
+    let cAttr = NSAttributedString(
+        string: "C",
+        attributes: [
+            .font: cFont,
+            .foregroundColor: NSColor.white.withAlphaComponent(0.96)
+        ]
+    )
+    let cSize = cAttr.size()
+    let symSize = rawSymbol?.size ?? NSSize(width: rect.width * 0.24, height: rect.width * 0.34)
+    let spacing = rect.width * 0.045
+    let totalWidth = symSize.width + spacing + cSize.width
+    let startX = rect.midX - totalWidth / 2
+
+    if let rawSymbol {
+        let tinted = NSImage(size: symSize)
         tinted.lockFocus()
-        NSColor.white.set()
-        let symBounds = NSRect(origin: .zero, size: symbol.size)
-        symbol.draw(in: symBounds)
+        NSColor.white.withAlphaComponent(0.94).set()
+        let symBounds = NSRect(origin: .zero, size: symSize)
+        rawSymbol.draw(in: symBounds)
         symBounds.fill(using: .sourceAtop)
         tinted.unlockFocus()
 
-        let drawRect = NSRect(
-            x: (size - symbol.size.width) / 2,
-            y: (size - symbol.size.height) / 2,
-            width: symbol.size.width,
-            height: symbol.size.height
+        let symRect = NSRect(
+            x: startX,
+            y: rect.midY - symSize.height / 2 + rect.height * 0.01,
+            width: symSize.width,
+            height: symSize.height
         )
-        tinted.draw(in: drawRect)
+        tinted.draw(in: symRect)
     }
+
+    // Optically center the "C" vertically with the music note
+    let cOrigin = NSPoint(
+        x: startX + symSize.width + spacing,
+        y: rect.midY - cSize.height / 2 - rect.height * 0.015
+    )
+    cAttr.draw(at: cOrigin)
 
     NSGraphicsContext.restoreGraphicsState()
     return rep.representation(using: .png, properties: [:])

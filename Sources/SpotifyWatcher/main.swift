@@ -10,9 +10,6 @@ final class WatcherDelegate: NSObject, NSApplicationDelegate {
     private var launchObserver: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        fputs("[SpotifyWatcher] started (pid=\(ProcessInfo.processInfo.processIdentifier))\n", stderr)
-        fflush(stderr)
-
         launchObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didLaunchApplicationNotification,
             object: nil,
@@ -20,17 +17,12 @@ final class WatcherDelegate: NSObject, NSApplicationDelegate {
         ) { [weak self] note in
             guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
                   app.bundleIdentifier == Self.spotifyBundleID else { return }
-            fputs("[SpotifyWatcher] detected Spotify launch\n", stderr)
-            fflush(stderr)
             Task { @MainActor in
                 self?.launchCompanionIfNeeded()
             }
         }
 
-        // If Spotify is already running when the watcher starts (e.g., at login), launch companion right away
         if !NSRunningApplication.runningApplications(withBundleIdentifier: Self.spotifyBundleID).isEmpty {
-            fputs("[SpotifyWatcher] Spotify already running on startup\n", stderr)
-            fflush(stderr)
             launchCompanionIfNeeded()
         }
     }
@@ -60,48 +52,25 @@ final class WatcherDelegate: NSObject, NSApplicationDelegate {
             return appsURL
         }
 
-        let legacyAppsURL = URL(fileURLWithPath: "/Applications/SpotifyNowPlaying.app")
-        if fm.fileExists(atPath: legacyAppsURL.path) {
-            return legacyAppsURL
-        }
-
         return NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.helperBundleID)
     }
 
     private func launchCompanionIfNeeded() {
-        guard isSyncEnabled() else {
-            fputs("[SpotifyWatcher] sync disabled in preferences; skipping launch\n", stderr)
-            fflush(stderr)
-            return
-        }
+        guard isSyncEnabled() else { return }
 
         let myPID = ProcessInfo.processInfo.processIdentifier
         let companionRunning = NSRunningApplication
             .runningApplications(withBundleIdentifier: Self.helperBundleID)
             .contains { $0.processIdentifier != myPID }
+        guard !companionRunning else { return }
 
-        if companionRunning {
-            fputs("[SpotifyWatcher] companion already running\n", stderr)
-            fflush(stderr)
-            return
-        }
-
-        guard let appURL = resolveAppURL() else {
-            fputs("[SpotifyWatcher] could not resolve SpotifyNowPlaying.app\n", stderr)
-            fflush(stderr)
-            return
-        }
-
-        fputs("[SpotifyWatcher] launching \(appURL.path)\n", stderr)
-        fflush(stderr)
+        guard let appURL = resolveAppURL() else { return }
 
         let config = NSWorkspace.OpenConfiguration()
         config.activates = false
         config.hides = false
         NSWorkspace.shared.openApplication(at: appURL, configuration: config) { _, error in
-            if let error {
-                fputs("[SpotifyWatcher] openApplication error: \(error.localizedDescription), falling back to /usr/bin/open\n", stderr)
-                fflush(stderr)
+            if error != nil {
                 let proc = Process()
                 proc.executableURL = URL(fileURLWithPath: "/usr/bin/open")
                 proc.arguments = ["-g", appURL.path]

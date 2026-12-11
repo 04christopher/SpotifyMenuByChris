@@ -1,11 +1,43 @@
 import AppKit
 import Carbon.HIToolbox
+import Combine
 import SwiftUI
 
+/// Isolated view model for Settings so 0.5s playback progress ticks never trigger Settings re-layouts.
+@MainActor
+private final class SettingsBridge: ObservableObject {
+    let controller: SpotifyController
+    private var cancellables = Set<AnyCancellable>()
+
+    init(controller: SpotifyController) {
+        self.controller = controller
+        let groupA = Publishers.Merge4(
+            controller.$theme.map { _ in () },
+            controller.$accentColor.map { _ in () },
+            controller.$menuBarStyle.map { _ in () },
+            controller.$showMenuBarIcon.map { _ in () }
+        )
+        let groupB = Publishers.Merge4(
+            controller.$menuBarMaxWidth.map { _ in () },
+            controller.$hideMenuBarTextWhenPaused.map { _ in () },
+            controller.$isMiniPlayerVisible.map { _ in () },
+            controller.$miniPlayerSize.map { _ in () }
+        )
+        Publishers.Merge3(groupA, groupB, controller.$syncWithSpotify.map { _ in () })
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
+            }
+            .store(in: &cancellables)
+    }
+}
+
 struct SettingsView: View {
-    @ObservedObject var controller: SpotifyController
+    @StateObject private var bridge: SettingsBridge
     @ObservedObject var updateChecker: UpdateChecker
     @ObservedObject var hotkeyManager: GlobalHotkeyManager
+
+    private var controller: SpotifyController { bridge.controller }
 
     private let columns = [
         GridItem(.flexible(), spacing: 12),
@@ -13,27 +45,46 @@ struct SettingsView: View {
         GridItem(.flexible(), spacing: 12)
     ]
 
+    init(
+        controller: SpotifyController,
+        updateChecker: UpdateChecker,
+        hotkeyManager: GlobalHotkeyManager
+    ) {
+        _bridge = StateObject(wrappedValue: SettingsBridge(controller: controller))
+        self.updateChecker = updateChecker
+        self.hotkeyManager = hotkeyManager
+    }
+
     var body: some View {
         ScrollView(.vertical, showsIndicators: true) {
             VStack(alignment: .leading, spacing: 20) {
-                // Header
-                HStack(spacing: 10) {
+                // Header with new ♫C emblem
+                HStack(spacing: 11) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .fill(
                                 LinearGradient(
                                     colors: [
-                                        Color(red: 0.08, green: 0.45, blue: 0.22),
-                                        Color(red: 0.13, green: 0.80, blue: 0.37)
+                                        Color(red: 0.08, green: 0.10, blue: 0.15),
+                                        Color(red: 0.17, green: 0.19, blue: 0.28)
                                     ],
                                     startPoint: .bottomLeading,
                                     endPoint: .topTrailing
                                 )
                             )
-                            .frame(width: 34, height: 34)
-                        Image(systemName: "music.note")
-                            .font(.system(size: 16, weight: .bold))
-                            .foregroundStyle(.white)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .strokeBorder(.white.opacity(0.22), lineWidth: 0.75)
+                            )
+                            .frame(width: 36, height: 36)
+
+                        HStack(spacing: 1.5) {
+                            Image(systemName: "music.note")
+                                .font(.system(size: 13, weight: .semibold))
+                            Text("C")
+                                .font(.system(size: 15, weight: .bold, design: .rounded))
+                        }
+                        .foregroundStyle(.white)
                     }
 
                     VStack(alignment: .leading, spacing: 1) {
@@ -69,23 +120,26 @@ struct SettingsView: View {
 
                 Divider().opacity(0.6)
 
-                // Menu Bar Section
+                // Menu Bar Section (fixed row structure prevents layout jumping on toggle)
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Menu Bar")
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(.secondary)
 
+                    let showsText = controller.menuBarStyle.showsText
+
                     VStack(spacing: 0) {
-                        HStack {
+                        HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Layout")
                                     .font(.system(size: 12.5, weight: .medium))
-                                Text("Choose 1-line, 2-line stacked, track only, or icon only")
+                                Text("Menu bar track format")
                                     .font(.system(size: 11))
                                     .foregroundStyle(.secondary)
+                                    .lineLimit(1)
                             }
-                            Spacer(minLength: 12)
-                            Picker("", selection: $controller.menuBarStyle) {
+                            Spacer(minLength: 8)
+                            Picker("", selection: binding(\.menuBarStyle)) {
                                 ForEach(MenuBarStyle.allCases) { style in
                                     Text(style.displayName).tag(style)
                                 }
@@ -95,49 +149,54 @@ struct SettingsView: View {
                             .frame(width: 214)
                         }
                         .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
+                        .frame(height: 48)
 
-                        if controller.menuBarStyle.showsText {
-                            Divider().padding(.leading, 12).opacity(0.5)
+                        Divider().padding(.leading, 12).opacity(0.5)
 
-                            HStack(spacing: 12) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Max width")
-                                        .font(.system(size: 12.5, weight: .medium))
-                                    Text("Limit menu bar text width before truncating")
-                                        .font(.system(size: 11))
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                HStack(spacing: 8) {
-                                    Slider(value: $controller.menuBarMaxWidth, in: 100...320, step: 5)
-                                        .controlSize(.small)
-                                        .frame(width: 120)
-                                    Text("\(Int(controller.menuBarMaxWidth)) pt")
-                                        .font(.system(size: 11, weight: .medium).monospacedDigit())
-                                        .foregroundStyle(.secondary)
-                                        .frame(width: 42, alignment: .trailing)
-                                }
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Max width")
+                                    .font(.system(size: 12.5, weight: .medium))
+                                Text("Truncate text beyond this width")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
                             }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 9)
-
-                            Divider().padding(.leading, 12).opacity(0.5)
-
-                            settingsToggleRow(
-                                title: "Show icon",
-                                subtitle: "Display the music / pause icon beside track text",
-                                isOn: $controller.showMenuBarIcon
-                            )
-
-                            Divider().padding(.leading, 12).opacity(0.5)
-
-                            settingsToggleRow(
-                                title: "Hide text when paused",
-                                subtitle: "Collapse to the pause icon while playback is paused",
-                                isOn: $controller.hideMenuBarTextWhenPaused
-                            )
+                            Spacer(minLength: 8)
+                            HStack(spacing: 8) {
+                                Slider(value: binding(\.menuBarMaxWidth), in: 100...320, step: 5)
+                                    .controlSize(.small)
+                                    .frame(width: 120)
+                                Text("\(Int(controller.menuBarMaxWidth)) pt")
+                                    .font(.system(size: 11, weight: .medium).monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 42, alignment: .trailing)
+                            }
                         }
+                        .padding(.horizontal, 12)
+                        .frame(height: 46)
+                        .opacity(showsText ? 1 : 0.42)
+                        .disabled(!showsText)
+
+                        Divider().padding(.leading, 12).opacity(0.5)
+
+                        settingsToggleRow(
+                            title: "Show icon",
+                            subtitle: "Display music or pause symbol beside text",
+                            isOn: binding(\.showMenuBarIcon)
+                        )
+                        .opacity(showsText ? 1 : 0.42)
+                        .disabled(!showsText)
+
+                        Divider().padding(.leading, 12).opacity(0.5)
+
+                        settingsToggleRow(
+                            title: "Hide text when paused",
+                            subtitle: "Collapse to the pause icon while paused",
+                            isOn: binding(\.hideMenuBarTextWhenPaused)
+                        )
+                        .opacity(showsText ? 1 : 0.42)
+                        .disabled(!showsText)
                     }
                     .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .overlay(
@@ -157,22 +216,23 @@ struct SettingsView: View {
                     VStack(spacing: 0) {
                         settingsToggleRow(
                             title: "Floating mini-player",
-                            subtitle: "Show the draggable always-on-top desktop widget",
-                            isOn: $controller.isMiniPlayerVisible
+                            subtitle: "Draggable always-on-top desktop widget",
+                            isOn: binding(\.isMiniPlayerVisible)
                         )
 
                         Divider().padding(.leading, 12).opacity(0.5)
 
-                        HStack {
+                        HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Mini-player size")
                                     .font(.system(size: 12.5, weight: .medium))
-                                Text("Compact, medium, or large (includes album title)")
+                                Text("Compact, medium, or large")
                                     .font(.system(size: 11))
                                     .foregroundStyle(.secondary)
+                                    .lineLimit(1)
                             }
-                            Spacer(minLength: 12)
-                            Picker("", selection: $controller.miniPlayerSize) {
+                            Spacer(minLength: 8)
+                            Picker("", selection: binding(\.miniPlayerSize)) {
                                 ForEach(MiniPlayerSize.allCases) { size in
                                     Text(size.displayName).tag(size)
                                 }
@@ -182,30 +242,31 @@ struct SettingsView: View {
                             .frame(width: 196)
                         }
                         .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
+                        .frame(height: 48)
 
                         Divider().padding(.leading, 12).opacity(0.5)
 
-                        HStack {
+                        HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Toggle mini-player shortcut")
                                     .font(.system(size: 12.5, weight: .medium))
-                                Text("Optional global hotkey (works from any app)")
+                                Text("Optional global hotkey from any app")
                                     .font(.system(size: 11))
                                     .foregroundStyle(.secondary)
+                                    .lineLimit(1)
                             }
-                            Spacer(minLength: 12)
+                            Spacer(minLength: 8)
                             HotkeyRecorderView(hotkeyManager: hotkeyManager)
                         }
                         .padding(.horizontal, 12)
-                        .padding(.vertical, 9)
+                        .frame(height: 46)
 
                         Divider().padding(.leading, 12).opacity(0.5)
 
                         settingsToggleRow(
                             title: "Open & close with Spotify",
-                            subtitle: "Automatically launch and quit alongside Spotify",
-                            isOn: $controller.syncWithSpotify
+                            subtitle: "Launch and quit automatically with Spotify",
+                            isOn: binding(\.syncWithSpotify)
                         )
                     }
                     .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -230,6 +291,7 @@ struct SettingsView: View {
                             Text(updateStatusText)
                                 .font(.system(size: 11))
                                 .foregroundStyle(updateStatusColor)
+                                .lineLimit(1)
                         }
 
                         Spacer()
@@ -258,7 +320,7 @@ struct SettingsView: View {
                         .disabled(updateChecker.status == .checking)
                     }
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
+                    .frame(height: 50)
                     .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -268,7 +330,14 @@ struct SettingsView: View {
             }
             .padding(20)
         }
-        .frame(minWidth: 500, idealWidth: 510, minHeight: 420, idealHeight: 640)
+        .frame(minWidth: 500, idealWidth: 510, minHeight: 420, idealHeight: 650)
+    }
+
+    private func binding<T>(_ keyPath: ReferenceWritableKeyPath<SpotifyController, T>) -> Binding<T> {
+        Binding(
+            get: { controller[keyPath: keyPath] },
+            set: { controller[keyPath: keyPath] = $0 }
+        )
     }
 
     private var updateStatusText: String {
@@ -298,22 +367,23 @@ struct SettingsView: View {
     }
 
     private func settingsToggleRow(title: String, subtitle: String, isOn: Binding<Bool>) -> some View {
-        HStack {
+        HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(size: 12.5, weight: .medium))
                 Text(subtitle)
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-            Spacer()
+            Spacer(minLength: 8)
             Toggle("", isOn: isOn)
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .controlSize(.small)
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 9)
+        .frame(height: 46)
     }
 }
 
@@ -381,7 +451,6 @@ private struct HotkeyRecorderView: View {
         hotkeyManager.setPaused(true)
 
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            // Escape cancels recording
             if event.keyCode == UInt16(kVK_Escape) {
                 stopRecording()
                 return nil
@@ -394,7 +463,6 @@ private struct HotkeyRecorderView: View {
                 || Int(keyCode) == kVK_F7 || Int(keyCode) == kVK_F8 || Int(keyCode) == kVK_F9
                 || Int(keyCode) == kVK_F10 || Int(keyCode) == kVK_F11 || Int(keyCode) == kVK_F12)
 
-            // Require at least one modifier (Cmd/Opt/Ctrl/Shift) unless it's a function key
             guard carbonMods != 0 || isFunctionKey else {
                 NSSound.beep()
                 return nil

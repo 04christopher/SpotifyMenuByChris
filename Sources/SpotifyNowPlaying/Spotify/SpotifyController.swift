@@ -93,7 +93,6 @@ final class SpotifyController: ObservableObject {
     private var artworkTask: Task<Void, Never>?
     private var pollTimer: Timer?
     private var progressTimer: Timer?
-    private var lastPollTime: Date = .distantPast
     private var isPolling: Bool = false
     private var mutationGeneration: UInt64 = 0
     private var pendingMutationUntil: Date = .distantPast

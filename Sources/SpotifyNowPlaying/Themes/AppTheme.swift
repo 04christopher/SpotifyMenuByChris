@@ -46,10 +46,6 @@ enum AppTheme: String, CaseIterable, Identifiable {
         }
     }
 
-    var isAnimated: Bool {
-        self == .christmas
-    }
-
     func effectiveAccent(albumAccent: Color) -> Color {
         switch self {
         case .spotifyDark:

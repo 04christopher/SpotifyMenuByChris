@@ -101,10 +101,6 @@ extension NSImage {
 
         return NSColor(srgbRed: bestR, green: bestG, blue: bestB, alpha: 1.0)
     }
-
-    func dominantAccentColor() -> Color {
-        Color(nsColor: dominantAccentNSColor())
-    }
 }
 
 func formatPlaybackTime(_ seconds: Double) -> String {

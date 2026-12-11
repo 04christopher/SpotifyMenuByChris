@@ -46,8 +46,6 @@ cat > "$PLIST_PATH" <<EOF
     <true/>
     <key>ProcessType</key>
     <string>Background</string>
-    <key>StandardErrorPath</key>
-    <string>/tmp/spotify-now-playing-watcher.log</string>
 </dict>
 </plist>
 EOF
