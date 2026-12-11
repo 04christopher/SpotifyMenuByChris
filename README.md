@@ -1,6 +1,6 @@
 # Spotify Menu By Chris (macOS)
 
-Super lightweight native macOS menu bar & floating mini-player for Spotify — no Spotify API keys required!
+Super lightweight menu bar & floating mini-player for Spotify!
 
 👉 **[Download & Interactive Demo](https://04christopher.github.io/SpotifyMenuByChris/)** · **[Releases](https://github.com/04christopher/SpotifyMenuByChris/releases)**
 
