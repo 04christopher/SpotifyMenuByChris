@@ -90,9 +90,6 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Spotify Menu By Chris")
                             .font(.system(size: 15, weight: .semibold))
-                        Text("Customize appearance, menu bar, and mini-player")
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(.secondary)
                     }
                     Spacer()
                 }
@@ -216,21 +213,15 @@ struct SettingsView: View {
                     VStack(spacing: 0) {
                         settingsToggleRow(
                             title: "Floating mini-player",
-                            subtitle: "Draggable always-on-top desktop widget",
+                            subtitle: nil,
                             isOn: binding(\.isMiniPlayerVisible)
                         )
 
                         Divider().padding(.leading, 12).opacity(0.5)
 
                         HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Mini-player size")
-                                    .font(.system(size: 12.5, weight: .medium))
-                                Text("Compact, medium, or large")
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            }
+                            Text("Mini-player size")
+                                .font(.system(size: 12.5, weight: .medium))
                             Spacer(minLength: 8)
                             Picker("", selection: binding(\.miniPlayerSize)) {
                                 ForEach(MiniPlayerSize.allCases) { size in
@@ -242,30 +233,24 @@ struct SettingsView: View {
                             .frame(width: 196)
                         }
                         .padding(.horizontal, 12)
-                        .frame(height: 48)
+                        .frame(height: 40)
 
                         Divider().padding(.leading, 12).opacity(0.5)
 
                         HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Toggle mini-player shortcut")
-                                    .font(.system(size: 12.5, weight: .medium))
-                                Text("Optional global hotkey from any app")
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            }
+                            Text("Toggle mini-player shortcut")
+                                .font(.system(size: 12.5, weight: .medium))
                             Spacer(minLength: 8)
                             HotkeyRecorderView(hotkeyManager: hotkeyManager)
                         }
                         .padding(.horizontal, 12)
-                        .frame(height: 46)
+                        .frame(height: 40)
 
                         Divider().padding(.leading, 12).opacity(0.5)
 
                         settingsToggleRow(
                             title: "Open & close with Spotify",
-                            subtitle: "Launch and quit automatically with Spotify",
+                            subtitle: nil,
                             isOn: binding(\.syncWithSpotify)
                         )
                     }
@@ -289,10 +274,12 @@ struct SettingsView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Version \(updateChecker.currentVersion)")
                                     .font(.system(size: 12.5, weight: .medium))
-                                Text(updateStatusText)
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(updateStatusColor)
-                                    .lineLimit(1)
+                                if let statusText = updateStatusText {
+                                    Text(statusText)
+                                        .font(.system(size: 11))
+                                        .foregroundStyle(updateStatusColor)
+                                        .lineLimit(1)
+                                }
                             }
 
                             Spacer()
@@ -321,19 +308,13 @@ struct SettingsView: View {
                             .disabled(updateChecker.status == .checking)
                         }
                         .padding(.horizontal, 12)
-                        .frame(height: 50)
+                        .frame(height: updateStatusText == nil ? 40 : 48)
 
                         Divider().padding(.leading, 12).opacity(0.5)
 
                         HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Feedback & Requests")
-                                    .font(.system(size: 12.5, weight: .medium))
-                                Text("Suggest a theme, feature, or report a bug")
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            }
+                            Text("Feedback & Requests")
+                                .font(.system(size: 12.5, weight: .medium))
 
                             Spacer()
 
@@ -352,7 +333,7 @@ struct SettingsView: View {
                             .controlSize(.small)
                         }
                         .padding(.horizontal, 12)
-                        .frame(height: 48)
+                        .frame(height: 40)
                     }
                     .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .overlay(
@@ -373,10 +354,10 @@ struct SettingsView: View {
         )
     }
 
-    private var updateStatusText: String {
+    private var updateStatusText: String? {
         switch updateChecker.status {
         case .idle:
-            return "Quietly checks GitHub Releases on launch"
+            return nil
         case .checking:
             return "Checking GitHub Releases…"
         case .upToDate(let current):
@@ -399,15 +380,17 @@ struct SettingsView: View {
         }
     }
 
-    private func settingsToggleRow(title: String, subtitle: String, isOn: Binding<Bool>) -> some View {
+    private func settingsToggleRow(title: String, subtitle: String?, isOn: Binding<Bool>) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(size: 12.5, weight: .medium))
-                Text(subtitle)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
             Spacer(minLength: 8)
             Toggle("", isOn: isOn)
@@ -416,7 +399,7 @@ struct SettingsView: View {
                 .controlSize(.small)
         }
         .padding(.horizontal, 12)
-        .frame(height: 46)
+        .frame(height: subtitle == nil ? 38 : 46)
     }
 }
 
