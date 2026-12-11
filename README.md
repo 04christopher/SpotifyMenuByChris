@@ -2,7 +2,9 @@
 
 Super lightweight menu bar & floating mini-player for Spotify!
 
-👉 **[Download & Interactive Demo](https://04christopher.github.io/SpotifyMenuByChris/)** · **[Releases](https://github.com/04christopher/SpotifyMenuByChris/releases)**
+There is no virus in this app, I just don't have $99/y to pay apple for the license.
+
+**[Download & Interactive Demo](https://04christopher.github.io/SpotifyMenuByChris/)**
 
 <img width="1515" height="972" alt="image" src="https://github.com/user-attachments/assets/ed1cd25b-2db1-4a62-9719-881056d728df" />
 
