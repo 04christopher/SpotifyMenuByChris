@@ -42,6 +42,7 @@
     html, body { min-height: 100%; }
 
     body {
+      position: relative;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
@@ -192,17 +193,25 @@
       border: 1px solid rgba(255, 255, 255, 0.16);
       box-shadow: var(--shadow);
       background: #141720;
-      overflow: hidden;
+      overflow: visible;
       display: flex;
       flex-direction: column;
       user-select: none;
       -webkit-user-select: none;
     }
 
+    .stage-chrome {
+      position: absolute;
+      inset: 0;
+      border-radius: 23px;
+      overflow: hidden;
+      z-index: 1;
+    }
+
     /* Simulated macOS top menu bar inside the stage */
     .fake-menubar {
       position: relative;
-      z-index: 6;
+      z-index: 3;
       width: 100%;
       height: 30px;
       padding: 0 14px;
@@ -370,9 +379,10 @@
     /* Interactive widgets layer inside stage */
     .stage-body {
       position: relative;
-      z-index: 4;
+      z-index: 5;
       flex: 1;
       width: 100%;
+      margin-top: 30px;
       padding: 20px 26px 64px;
       display: flex;
       flex-wrap: wrap;
@@ -489,9 +499,9 @@
     }
 
     .widget.floating-free {
-      position: fixed;
+      position: absolute;
       margin: 0 !important;
-      z-index: 40;
+      z-index: 50;
     }
 
     .widget.is-hidden {
@@ -1049,50 +1059,51 @@
 
     <!-- Realistic Code Editor Desktop Stage with Draggable Menu & Mini-Player -->
     <section class="stage" aria-label="Interactive macOS desktop preview">
-      <!-- Simulated macOS menu bar -->
-      <div class="fake-menubar">
-        <div class="menubar-left">
-          <span style="font-weight:700;"></span>
-          <span style="font-weight:600;">Code</span>
-          <span class="menubar-dim">File</span>
-          <span class="menubar-dim">Edit</span>
-          <span class="menubar-dim">View</span>
-          <span class="menubar-dim">Run</span>
-        </div>
-        <div class="menubar-right">
-          <button class="menubar-trigger" id="menubar-toggle-btn" type="button" title="Toggle dropdown">
-            <span id="menubar-icon">⏸</span>
-            <span id="menubar-track">Kyoto — Phoebe Bridgers</span>
-          </button>
-          <span id="menubar-clock">12:00</span>
-        </div>
-      </div>
-
-      <!-- Simulated IDE / Swift Code Editor Background -->
-      <div class="code-backdrop" aria-hidden="true">
-        <aside class="ide-sidebar">
-          <div class="ide-lights"><span></span><span></span><span></span></div>
-          <div class="ide-folder">App</div>
-          <div class="ide-file">AppDelegate.swift</div>
-          <div class="ide-file">WatcherManager.swift</div>
-          <div class="ide-folder">Spotify</div>
-          <div class="ide-file active">SpotifyController.swift</div>
-          <div class="ide-file">SpotifyTrack.swift</div>
-          <div class="ide-folder">Themes</div>
-          <div class="ide-file">AppTheme.swift</div>
-          <div class="ide-file">ChristmasEffects.swift</div>
-          <div class="ide-folder">UI</div>
-          <div class="ide-file">MiniPlayerView.swift</div>
-          <div class="ide-file">PopoverPlayerView.swift</div>
-          <div class="ide-file">SettingsView.swift</div>
-        </aside>
-        <div class="ide-editor">
-          <div class="ide-tabs">
-            <span class="ide-tab active">SpotifyController.swift</span>
-            <span class="ide-tab">AppTheme.swift</span>
-            <span class="ide-tab">MiniPlayerView.swift</span>
+      <div class="stage-chrome">
+        <!-- Simulated macOS menu bar -->
+        <div class="fake-menubar">
+          <div class="menubar-left">
+            <span style="font-weight:700;"></span>
+            <span style="font-weight:600;">Code</span>
+            <span class="menubar-dim">File</span>
+            <span class="menubar-dim">Edit</span>
+            <span class="menubar-dim">View</span>
+            <span class="menubar-dim">Run</span>
           </div>
-          <div class="ide-code"><span class="ln">1</span><span class="kw">import</span> <span class="ty">AppKit</span>
+          <div class="menubar-right">
+            <button class="menubar-trigger" id="menubar-toggle-btn" type="button" title="Toggle dropdown">
+              <span id="menubar-icon">⏸</span>
+              <span id="menubar-track">Kyoto — Phoebe Bridgers</span>
+            </button>
+            <span id="menubar-clock">12:00</span>
+          </div>
+        </div>
+
+        <!-- Simulated IDE / Swift Code Editor Background -->
+        <div class="code-backdrop" aria-hidden="true">
+          <aside class="ide-sidebar">
+            <div class="ide-lights"><span></span><span></span><span></span></div>
+            <div class="ide-folder">App</div>
+            <div class="ide-file">AppDelegate.swift</div>
+            <div class="ide-file">WatcherManager.swift</div>
+            <div class="ide-folder">Spotify</div>
+            <div class="ide-file active">SpotifyController.swift</div>
+            <div class="ide-file">SpotifyTrack.swift</div>
+            <div class="ide-folder">Themes</div>
+            <div class="ide-file">AppTheme.swift</div>
+            <div class="ide-file">ChristmasEffects.swift</div>
+            <div class="ide-folder">UI</div>
+            <div class="ide-file">MiniPlayerView.swift</div>
+            <div class="ide-file">PopoverPlayerView.swift</div>
+            <div class="ide-file">SettingsView.swift</div>
+          </aside>
+          <div class="ide-editor">
+            <div class="ide-tabs">
+              <span class="ide-tab active">SpotifyController.swift</span>
+              <span class="ide-tab">AppTheme.swift</span>
+              <span class="ide-tab">MiniPlayerView.swift</span>
+            </div>
+            <div class="ide-code"><span class="ln">1</span><span class="kw">import</span> <span class="ty">AppKit</span>
 <span class="ln">2</span><span class="kw">import</span> <span class="ty">Combine</span>
 <span class="ln">3</span><span class="kw">import</span> <span class="ty">SwiftUI</span>
 <span class="ln">4</span>
@@ -1118,6 +1129,7 @@
 <span class="ln">24</span>        <span class="fn">sendCommand</span>(<span class="st">"tell application \"Spotify\" to playpause"</span>)
 <span class="ln">25</span>    }
 <span class="ln">26</span>}</div>
+          </div>
         </div>
       </div>
 
@@ -1667,9 +1679,9 @@
     }, 500);
 
     // =====================================================
-    // 3. Free Page-Wide Dragging for Both Widgets
+    // 3. Free Page-Wide Dragging (Scrolls With Background & Always Above Menu Bar)
     // =====================================================
-    let topZ = 50;
+    let topZ = 60;
     const placeholders = new Map();
     const dragHint = document.getElementById('drag-hint');
 
@@ -1688,9 +1700,12 @@
           el.parentNode.insertBefore(ph, el);
           placeholders.set(el, ph);
 
+          // Move to document.body with page-relative coordinates so it stays above the
+          // simulated menu bar and scrolls naturally with the page background.
+          document.body.appendChild(el);
           el.classList.add('floating-free');
-          el.style.left = rect.left + 'px';
-          el.style.top = rect.top + 'px';
+          el.style.left = (rect.left + window.scrollX) + 'px';
+          el.style.top = (rect.top + window.scrollY) + 'px';
         }
 
         topZ += 1;
@@ -1698,16 +1713,22 @@
         el.classList.add('dragging');
         el.setPointerCapture(e.pointerId);
 
-        const offsetX = e.clientX - parseFloat(el.style.left);
-        const offsetY = e.clientY - parseFloat(el.style.top);
+        const startLeft = parseFloat(el.style.left);
+        const startTop = parseFloat(el.style.top);
+        const startPageX = e.clientX + window.scrollX;
+        const startPageY = e.clientY + window.scrollY;
         let moved = false;
 
         const onMove = (ev) => {
           moved = true;
-          const maxLeft = window.innerWidth - el.offsetWidth - 8;
-          const maxTop = window.innerHeight - el.offsetHeight - 8;
-          const nextX = Math.min(Math.max(8, ev.clientX - offsetX), Math.max(8, maxLeft));
-          const nextY = Math.min(Math.max(8, ev.clientY - offsetY), Math.max(8, maxTop));
+          const docW = Math.max(window.innerWidth, document.documentElement.scrollWidth);
+          const docH = Math.max(window.innerHeight, document.documentElement.scrollHeight);
+          const maxLeft = docW - el.offsetWidth - 8;
+          const maxTop = docH - el.offsetHeight - 8;
+          const pageX = ev.clientX + window.scrollX;
+          const pageY = ev.clientY + window.scrollY;
+          const nextX = Math.min(Math.max(8, startLeft + (pageX - startPageX)), Math.max(8, maxLeft));
+          const nextY = Math.min(Math.max(8, startTop + (pageY - startPageY)), Math.max(8, maxTop));
           el.style.left = nextX + 'px';
           el.style.top = nextY + 'px';
         };
@@ -1738,7 +1759,8 @@
         el.style.top = '';
         el.style.zIndex = '';
         const ph = placeholders.get(el);
-        if (ph) {
+        if (ph && ph.parentNode) {
+          ph.parentNode.insertBefore(el, ph);
           ph.remove();
           placeholders.delete(el);
         }
