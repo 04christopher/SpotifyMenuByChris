@@ -1330,7 +1330,7 @@
 
             <div class="volume-row">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/></svg>
-              <input class="volume-slider" id="volume-slider" type="range" min="0" max="1" step="0.02" value="0.85" aria-label="Volume" />
+              <input class="volume-slider" id="volume-slider" type="range" min="0" max="1" step="0.02" value="0.33" aria-label="Volume" />
               <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
             </div>
 
@@ -1505,7 +1505,7 @@
 
     const audio = new Audio();
     audio.preload = 'metadata';
-    audio.volume = 0.85;
+    audio.volume = 0.33;
 
     const themeOrder = ['christmas', 'liquidGlass', 'clearGlass', 'albumGlow', 'obsidian', 'spotifyDark'];
     const state = {
@@ -2142,41 +2142,60 @@
       if (!parade) return;
 
       const coats = [
-        { body: '#f5a25d', belly: '#ffe6cc', stripe: '#d97b34', ear: '#f9b8c6', collar: '#e64261' }, // Orange tabby
-        { body: '#272b36', belly: '#f8fafc', stripe: '#181b24', ear: '#f4a8b8', collar: '#60a5fa' }, // Tuxedo
-        { body: '#f7f1e8', belly: '#ffffff', stripe: '#d89b6a', ear: '#f9b8c6', collar: '#f472b6' }, // Cream calico
-        { body: '#94a0b2', belly: '#e2e8f0', stripe: '#64748b', ear: '#f4b6c2', collar: '#a78bfa' }  // Misty grey
+        // Classic orange tabby
+        { body: '#f2994a', paw: '#f2994a', pawBack: '#d9772b', tail: '#f2994a', earOuter: '#f2994a', earInner: '#f9b8c6', stripe: '#c96820', eye: '#0f172a', collar: '#e64261', pattern: 'stripes' },
+        // Deep marmalade orange
+        { body: '#e67e22', paw: '#fde3c8', pawBack: '#d35400', tail: '#e67e22', earOuter: '#e67e22', earInner: '#f9b8c6', stripe: '#ba4a00', eye: '#0f172a', collar: '#38bdf8', pattern: 'stripes' },
+        // Sleek tuxedo (white paws)
+        { body: '#272b36', paw: '#f8fafc', pawBack: '#181b24', tail: '#272b36', earOuter: '#272b36', earInner: '#f4a8b8', stripe: '#181b24', eye: '#0f172a', collar: '#60a5fa', pattern: 'none' },
+        // Calico (cream with orange & espresso spots)
+        { body: '#faf3e8', paw: '#faf3e8', pawBack: '#e6dac8', tail: '#d97b34', earOuter: '#3a2b24', earInner: '#f9b8c6', stripe: '#d97b34', spot2: '#3a2b24', eye: '#0f172a', collar: '#f472b6', pattern: 'calico' },
+        // Siamese (cream body, chocolate points & blue eyes)
+        { body: '#f1e4d3', paw: '#5c4033', pawBack: '#4a3228', tail: '#5c4033', earOuter: '#5c4033', earInner: '#e7b9b0', stripe: '#5c4033', eye: '#2563eb', collar: '#a78bfa', pattern: 'none' },
+        // Russian blue / misty grey tabby
+        { body: '#8e9aaf', paw: '#8e9aaf', pawBack: '#6c788e', tail: '#8e9aaf', earOuter: '#8e9aaf', earInner: '#f4b6c2', stripe: '#5c677d', eye: '#0f172a', collar: '#34d399', pattern: 'stripes' },
+        // Black void kitty with golden eyes
+        { body: '#1a1d24', paw: '#1a1d24', pawBack: '#111318', tail: '#1a1d24', earOuter: '#1a1d24', earInner: '#d88c9a', stripe: '#111318', eye: '#fbbf24', collar: '#f43f5e', pattern: 'none' },
+        // Cinnamon cream tabby
+        { body: '#e5be8a', paw: '#f7e7ce', pawBack: '#c99b63', tail: '#e5be8a', earOuter: '#e5be8a', earInner: '#f9b8c6', stripe: '#b8864b', eye: '#0f172a', collar: '#fb7185', pattern: 'stripes' }
       ];
 
       const petReactions = ['♡', 'meow ♪', 'purr~', '♫', 'prrr ♡'];
       const activeCats = [];
 
       function buildCatSVG(coat) {
+        let markings = '';
+        if (coat.pattern === 'stripes') {
+          markings = `<path d="M22 18.5 Q24 22 22 24.5 M27.5 18 Q29.5 21.5 27.5 24 M33 18.5 Q35 21.5 33 24" stroke="${coat.stripe}" stroke-width="2.1" stroke-linecap="round" opacity="0.65"/>`;
+        } else if (coat.pattern === 'calico') {
+          markings = `
+            <ellipse cx="22" cy="24" rx="5.2" ry="4" fill="${coat.stripe}" opacity="0.88"/>
+            <ellipse cx="32.5" cy="22.5" rx="4.2" ry="3.2" fill="${coat.spot2}" opacity="0.85"/>
+          `;
+        }
+        const mouthColor = coat.body === '#1a1d24' ? '#f8fafc' : '#0f172a';
         return `
           <svg class="cat-svg" viewBox="0 0 64 50" fill="none" xmlns="http://www.w3.org/2000/svg">
             <g class="cat-body-group">
               <!-- Swishing tail -->
-              <path class="cat-tail" d="M13 28 C4 26, 4 13, 11 11" stroke="${coat.body}" stroke-width="5.2" stroke-linecap="round"/>
+              <path class="cat-tail" d="M13 28 C4 26, 4 13, 11 11" stroke="${coat.tail}" stroke-width="5.2" stroke-linecap="round"/>
               <!-- Back legs -->
-              <rect class="paw-b" x="15" y="32" width="5.5" height="12" rx="2.75" fill="${coat.stripe}"/>
-              <rect class="paw-a" x="22" y="32" width="5.5" height="12" rx="2.75" fill="${coat.body}"/>
+              <rect class="paw-b" x="15" y="32" width="5.5" height="12" rx="2.75" fill="${coat.pawBack}"/>
+              <rect class="paw-a" x="22" y="32" width="5.5" height="12" rx="2.75" fill="${coat.paw}"/>
               <!-- Front legs -->
-              <rect class="paw-a" x="34" y="32" width="5.5" height="12" rx="2.75" fill="${coat.stripe}"/>
-              <rect class="paw-b" x="40" y="32" width="5.5" height="12" rx="2.75" fill="${coat.body}"/>
-              <!-- Chubby torso -->
+              <rect class="paw-a" x="34" y="32" width="5.5" height="12" rx="2.75" fill="${coat.pawBack}"/>
+              <rect class="paw-b" x="40" y="32" width="5.5" height="12" rx="2.75" fill="${coat.paw}"/>
+              <!-- Torso -->
               <ellipse cx="29" cy="28" rx="16.5" ry="10.5" fill="${coat.body}"/>
-              <!-- Belly patch -->
-              <ellipse cx="30" cy="31.5" rx="10" ry="5.5" fill="${coat.belly}" opacity="0.92"/>
-              <!-- Back stripes -->
-              <path d="M22 18.5 Q24 22 22 24.5 M27.5 18 Q29.5 21.5 27.5 24 M33 18.5 Q35 21.5 33 24" stroke="${coat.stripe}" stroke-width="2.1" stroke-linecap="round" opacity="0.65"/>
+              ${markings}
               <!-- Collar -->
               <path d="M36 24.5 Q42 27.5 46.5 24.5" stroke="${coat.collar}" stroke-width="2.4" stroke-linecap="round"/>
               <circle cx="43.5" cy="27.2" r="1.8" fill="#fbbf24"/>
               <!-- Ears -->
-              <path d="M37 14 L39.5 5.5 L45 12 Z" fill="${coat.body}"/>
-              <path d="M39.2 12.6 L40.3 8.2 L43.4 11.7 Z" fill="${coat.ear}"/>
-              <path d="M46.5 12 L52.5 5.5 L54 14.5 Z" fill="${coat.body}"/>
-              <path d="M48 11.8 L51.5 8.2 L52.4 12.8 Z" fill="${coat.ear}"/>
+              <path d="M37 14 L39.5 5.5 L45 12 Z" fill="${coat.earOuter}"/>
+              <path d="M39.2 12.6 L40.3 8.2 L43.4 11.7 Z" fill="${coat.earInner}"/>
+              <path d="M46.5 12 L52.5 5.5 L54 14.5 Z" fill="${coat.earOuter}"/>
+              <path d="M48 11.8 L51.5 8.2 L52.4 12.8 Z" fill="${coat.earInner}"/>
               <!-- Cute round head -->
               <circle cx="46" cy="19.5" r="9.5" fill="${coat.body}"/>
               <!-- Rosy cheeks -->
@@ -2184,14 +2203,14 @@
               <ellipse cx="52" cy="22" rx="2" ry="1.2" fill="#f472b6" opacity="0.45"/>
               <!-- Blinking eyes -->
               <g class="cat-eyes">
-                <circle cx="43.5" cy="19" r="1.55" fill="#0f172a"/>
-                <circle cx="50.5" cy="19" r="1.55" fill="#0f172a"/>
+                <circle cx="43.5" cy="19" r="1.6" fill="${coat.eye}"/>
+                <circle cx="50.5" cy="19" r="1.6" fill="${coat.eye}"/>
                 <circle cx="44" cy="18.4" r="0.55" fill="#ffffff"/>
                 <circle cx="51" cy="18.4" r="0.55" fill="#ffffff"/>
               </g>
               <!-- Tiny pink nose & :3 mouth -->
               <ellipse cx="47.2" cy="21.4" rx="1.2" ry="0.85" fill="#f472b6"/>
-              <path d="M45.3 22.8 Q46.3 24 47.2 22.7 Q48.2 24 49.2 22.8" stroke="#0f172a" stroke-width="1.1" stroke-linecap="round" fill="none" opacity="0.72"/>
+              <path d="M45.3 22.8 Q46.3 24 47.2 22.7 Q48.2 24 49.2 22.8" stroke="${mouthColor}" stroke-width="1.1" stroke-linecap="round" fill="none" opacity="0.72"/>
             </g>
           </svg>
         `;
