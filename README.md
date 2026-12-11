@@ -62,14 +62,6 @@ Click **Allow** so it can read track info and control playback. You can update t
 
 If you enabled **Open & close with Spotify**, toggle it off in **Settings…** first (to remove the background LaunchAgent), then drag **Spotify Menu By Chris.app** to the Trash.
 
-## Adding a New Theme
-
-Please recommend new themes to me!
-
-1. Add a new case to `AppTheme` in `Sources/SpotifyNowPlaying/Themes/AppTheme.swift`.
-2. Add its background & border styling in `Sources/SpotifyNowPlaying/Themes/ThemeSurfaces.swift` (and any custom animated overlays as a new file under `Themes/`).
-3. Add its miniature preview card in `Sources/SpotifyNowPlaying/UI/SettingsView.swift`.
-
 ## License
 
 MIT — see [LICENSE](LICENSE).
