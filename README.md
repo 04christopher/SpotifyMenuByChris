@@ -44,14 +44,6 @@ chmod +x build.sh scripts/install_watcher.sh scripts/uninstall_watcher.sh
 ./build.sh --install --enable-watcher --open
 ```
 
-### Build a Shareable Universal Release (DMG & ZIP)
-
-```bash
-./build.sh --release
-```
-
-This builds an Apple Silicon + Intel universal `.app` bundle (with the `SpotifyWatcher` helper embedded inside) and packages both `build/SpotifyNowPlaying-v1.0.0-universal.dmg` and `build/SpotifyNowPlaying-v1.0.0-universal.zip` ready for GitHub Releases.
-
 > **Sharing unsigned builds**: Without an Apple Developer ID / notarization, macOS Gatekeeper will warn recipients on first open. They can allow it via **System Settings → Privacy & Security → Open Anyway**, or run:
 > ```bash
 > xattr -dr com.apple.quarantine /Applications/SpotifyNowPlaying.app
@@ -64,13 +56,7 @@ The first time Spotify is running while this app is open, macOS prompts:
 
 Click **Allow** so it can read track info and control playback. You can update this anytime in **System Settings → Privacy & Security → Automation**.
 
-### Removing the Background Watcher
-
-```bash
-./scripts/uninstall_watcher.sh
-```
-
-## Adding a New 
+## Adding a New Theme
 
 Please recommend new themes to me!
 
