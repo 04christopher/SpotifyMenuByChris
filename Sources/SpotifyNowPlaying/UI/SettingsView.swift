@@ -127,14 +127,8 @@ struct SettingsView: View {
 
                     VStack(spacing: 0) {
                         HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Layout")
-                                    .font(.system(size: 12.5, weight: .medium))
-                                Text("Menu bar track format")
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            }
+                            Text("Layout")
+                                .font(.system(size: 12.5, weight: .medium))
                             Spacer(minLength: 8)
                             Picker("", selection: binding(\.menuBarStyle)) {
                                 ForEach(MenuBarStyle.allCases) { style in
@@ -146,19 +140,13 @@ struct SettingsView: View {
                             .frame(width: 214)
                         }
                         .padding(.horizontal, 12)
-                        .frame(height: 48)
+                        .frame(height: 40)
 
                         Divider().padding(.leading, 12).opacity(0.5)
 
                         HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Max width")
-                                    .font(.system(size: 12.5, weight: .medium))
-                                Text("Truncate text beyond this width")
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            }
+                            Text("Max width")
+                                .font(.system(size: 12.5, weight: .medium))
                             Spacer(minLength: 8)
                             HStack(spacing: 8) {
                                 Slider(value: binding(\.menuBarMaxWidth), in: 100...320, step: 5)
@@ -171,7 +159,7 @@ struct SettingsView: View {
                             }
                         }
                         .padding(.horizontal, 12)
-                        .frame(height: 46)
+                        .frame(height: 38)
                         .opacity(showsText ? 1 : 0.42)
                         .disabled(!showsText)
 
@@ -179,7 +167,7 @@ struct SettingsView: View {
 
                         settingsToggleRow(
                             title: "Show icon",
-                            subtitle: "Display music or pause symbol beside text",
+                            subtitle: nil,
                             isOn: binding(\.showMenuBarIcon)
                         )
                         .opacity(showsText ? 1 : 0.42)
@@ -189,7 +177,7 @@ struct SettingsView: View {
 
                         settingsToggleRow(
                             title: "Hide text when paused",
-                            subtitle: "Collapse to the pause icon while paused",
+                            subtitle: nil,
                             isOn: binding(\.hideMenuBarTextWhenPaused)
                         )
                         .opacity(showsText ? 1 : 0.42)
@@ -313,8 +301,14 @@ struct SettingsView: View {
                         Divider().padding(.leading, 12).opacity(0.5)
 
                         HStack(spacing: 12) {
-                            Text("Feedback & Requests")
-                                .font(.system(size: 12.5, weight: .medium))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Feedback & Requests")
+                                    .font(.system(size: 12.5, weight: .medium))
+                                Text("Theme suggestions please")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
 
                             Spacer()
 
@@ -333,7 +327,7 @@ struct SettingsView: View {
                             .controlSize(.small)
                         }
                         .padding(.horizontal, 12)
-                        .frame(height: 40)
+                        .frame(height: 46)
                     }
                     .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .overlay(
