@@ -1,6 +1,8 @@
-# Christopher's Spotify Now Playing Menu for Mac (macOS)
+# Spotify Menu By Chris (macOS)
 
-Super lightweight app that doesn't use Spotify API!
+Super lightweight native macOS menu bar & floating mini-player for Spotify — no Spotify API keys required!
+
+👉 **[Download & Interactive Demo](https://04christopher.github.io/SpotifyMenuByChris/)** · **[Releases](https://github.com/04christopher/SpotifyMenuByChris/releases)**
 
 <img width="1515" height="972" alt="image" src="https://github.com/user-attachments/assets/ed1cd25b-2db1-4a62-9719-881056d728df" />
 
@@ -55,6 +57,10 @@ The first time Spotify is running while this app is open, macOS prompts:
 > *"Spotify Menu By Chris" wants access to control "Spotify".*
 
 Click **Allow** so it can read track info and control playback. You can update this anytime in **System Settings → Privacy & Security → Automation**.
+
+### Uninstalling
+
+If you enabled **Open & close with Spotify**, toggle it off in **Settings…** first (to remove the background LaunchAgent), then drag **Spotify Menu By Chris.app** to the Trash.
 
 ## Adding a New Theme
 

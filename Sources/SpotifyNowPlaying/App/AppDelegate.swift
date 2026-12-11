@@ -8,6 +8,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menuBarPanel: MenuBarPanelController!
     private var settingsWindow: SettingsWindowController!
     private var controller: SpotifyController!
+    private var updateChecker: UpdateChecker!
+    private var hotkeyManager: GlobalHotkeyManager!
     private var miniPlayerController: MiniPlayerPanelController!
     private var cancellables = Set<AnyCancellable>()
 
@@ -18,16 +20,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.onSpotifyTerminated = {
             NSApp.terminate(nil)
         }
+        updateChecker = UpdateChecker()
+        hotkeyManager = GlobalHotkeyManager()
+        hotkeyManager.onTrigger = { [weak self] in
+            self?.controller.isMiniPlayerVisible.toggle()
+        }
+
         miniPlayerController = MiniPlayerPanelController(controller: controller)
-        settingsWindow = SettingsWindowController(controller: controller)
+        settingsWindow = SettingsWindowController(
+            controller: controller,
+            updateChecker: updateChecker,
+            hotkeyManager: hotkeyManager
+        )
 
         setupStatusItem()
         setupDropdownPanel()
         bindState()
 
-        // Apply initial mini-player visibility & ensure background watcher matches preference
+        // Apply initial mini-player visibility, sync watcher, and quietly check for updates
         miniPlayerController.setVisible(controller.isMiniPlayerVisible)
         WatcherManager.sync(enabled: controller.syncWithSpotify)
+        updateChecker.checkQuietlyOnLaunch()
     }
 
     private func setupStatusItem() {
@@ -44,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setupDropdownPanel() {
         menuBarPanel = MenuBarPanelController(
             controller: controller,
+            updateChecker: updateChecker,
             statusButtonProvider: { [weak self] in self?.statusItem.button },
             settingsWindowRectProvider: { [weak self] in self?.settingsWindow.visibleFrameOnScreen },
             onOpenSettings: { [weak self] in
@@ -420,6 +434,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsItem.target = self
         menu.addItem(settingsItem)
 
+        let updateItem = NSMenuItem(title: "Check for Updates…", action: #selector(menuCheckForUpdates), keyEquivalent: "")
+        updateItem.target = self
+        menu.addItem(updateItem)
+
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(title: "Quit Spotify Menu By Chris", action: #selector(menuQuit), keyEquivalent: "q")
@@ -454,5 +472,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     @objc private func menuOpenSpotify() { controller.openSpotify() }
     @objc private func menuOpenSettings() { settingsWindow.show() }
+    @objc private func menuCheckForUpdates() {
+        settingsWindow.show()
+        updateChecker.checkForUpdates(userInitiated: true)
+    }
     @objc private func menuQuit() { NSApp.terminate(nil) }
 }

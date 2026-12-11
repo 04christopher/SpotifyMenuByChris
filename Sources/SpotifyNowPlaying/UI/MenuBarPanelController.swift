@@ -29,6 +29,7 @@ final class MenuBarPanelController: NSObject {
 
     init(
         controller: SpotifyController,
+        updateChecker: UpdateChecker,
         statusButtonProvider: @escaping () -> NSStatusBarButton?,
         settingsWindowRectProvider: @escaping () -> NSRect?,
         onOpenSettings: @escaping () -> Void,
@@ -40,6 +41,7 @@ final class MenuBarPanelController: NSObject {
 
         let rootView = PopoverPlayerView(
             controller: controller,
+            updateChecker: updateChecker,
             onOpenSettings: onOpenSettings,
             onQuit: onQuit
         )

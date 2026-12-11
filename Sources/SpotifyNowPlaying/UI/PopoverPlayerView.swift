@@ -3,6 +3,7 @@ import SwiftUI
 
 struct PopoverPlayerView: View {
     @ObservedObject var controller: SpotifyController
+    @ObservedObject var updateChecker: UpdateChecker
     var onOpenSettings: () -> Void
     var onQuit: () -> Void
 
@@ -370,7 +371,7 @@ struct PopoverPlayerView: View {
     // MARK: - Footer
 
     private var footerRow: some View {
-        HStack(alignment: .center) {
+        HStack(alignment: .center, spacing: 6) {
             Button {
                 onOpenSettings()
             } label: {
@@ -387,6 +388,25 @@ struct PopoverPlayerView: View {
             }
             .buttonStyle(.plain)
             .help("Open Themes & Settings")
+
+            if let version = updateChecker.availableVersion {
+                Button {
+                    updateChecker.openDownloadPage()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.down.circle.fill")
+                            .font(.system(size: 10.5, weight: .semibold))
+                        Text(version)
+                            .font(.system(size: 11, weight: .semibold))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Color.accentColor, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .help("Download update \(version)")
+            }
 
             Spacer()
 
