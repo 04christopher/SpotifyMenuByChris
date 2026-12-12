@@ -50,12 +50,12 @@ chmod +x build.sh scripts/install_watcher.sh scripts/uninstall_watcher.sh
 
 ### First-Time Opening (macOS Gatekeeper)
 
-Because this is a free indie app without a paid Apple Developer certificate, macOS will show *"Apple could not verify 'Spotify Menu by Chris.app'..."* on first launch:
+Because I don't want to pay Apple $99 dollars for the Apple Developer certificate, macOS will say it *"could not verify"* the app on first launch:
 
 1. Drag **Spotify Menu by Chris.app** into **Applications**, open it, and click **Done** on the popup.
 2. Open **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway**.
 
-Or allow it in one line via Terminal:
+You can also allow it via Terminal:
 ```bash
 xattr -dr com.apple.quarantine "/Applications/Spotify Menu by Chris.app"
 ```
